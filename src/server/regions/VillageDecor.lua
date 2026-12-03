@@ -149,7 +149,9 @@ local function shopWindows(parent, shop)
 			if shop.door == "west" then
 				back, out = shop.maxX, 1
 			end
-			wallWindows(parent, "x", back, out, { middleZ - 6, middleZ + 6 }, row[1], row[2])
+			if not shop.back then -- a parede dos fundos virou parede do depósito
+				wallWindows(parent, "x", back, out, { middleZ - 6, middleZ + 6 }, row[1], row[2])
+			end
 			wallWindows(parent, "z", shop.minZ, -1, { middleX - 7, middleX + 7 }, row[1], row[2])
 			wallWindows(parent, "z", shop.maxZ, 1, { middleX - 7, middleX + 7 }, row[1], row[2])
 		end
@@ -232,7 +234,7 @@ local function apothecary(parent, floor)
 end
 
 local function sweetShop(parent, floor)
-	for z = 501, 517, 1.6 do
+	for z = 501, 508, 1.6 do
 		for _, x in { 44.8, 46.2 } do
 			ball(parent, "Doce", x, floor + 4, z, 0.9, Color3.fromHSV(random:NextNumber(), 0.55, 1), Enum.Material.SmoothPlastic)
 		end

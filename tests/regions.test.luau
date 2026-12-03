@@ -12,11 +12,12 @@ local castle = Layout.build(Geometry, { Grounds, Upper, Towers, Cellar })
 local Map = require("../src/server/regions/Map")
 local Gorge = require("../src/server/regions/Gorge")
 local Village = require("../src/server/regions/Village")
+local Tunnel = require("../src/server/regions/Tunnel")
 local Lakeside = require("../src/server/regions/Lakeside")
 local Gardens = require("../src/server/regions/Gardens")
 local Woods = require("../src/server/regions/Woods")
 local Peaks = require("../src/server/regions/Peaks")
-local plan = Map.build(Geometry, { Gorge, Village, Lakeside, Gardens, Woods, Peaks })
+local plan = Map.build(Geometry, { Gorge, Village, Tunnel, Lakeside, Gardens, Woods, Peaks })
 
 -- Chão do mundo para o simulador: o mesmo terreno, com os mesmos buracos
 local holes = {

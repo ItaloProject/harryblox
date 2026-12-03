@@ -18,7 +18,7 @@ local Geometry = require(script.Parent:WaitForChild("castle"):WaitForChild("Geom
 local regions = script.Parent:WaitForChild("regions")
 local Map = require(regions:WaitForChild("Map"))
 local AREAS = {}
-for _, name in { "Gorge", "Village", "Lakeside", "Gardens", "Woods", "Peaks" } do
+for _, name in { "Gorge", "Village", "Tunnel", "Lakeside", "Gardens", "Woods", "Peaks" } do
 	table.insert(AREAS, require(regions:WaitForChild(name)))
 end
 

@@ -11,7 +11,7 @@ Village.Shops = {
 	{ id = "wands", title = "Ateliê de Varinhas", minX = -50, maxX = -20, minZ = 398, maxZ = 424, door = "east", height = 14 },
 	{ id = "books", title = "Livraria Pergaminho", minX = 20, maxX = 50, minZ = 398, maxZ = 424, door = "west", height = 14 },
 	{ id = "potions", title = "Boticário da Lua", minX = -50, maxX = -20, minZ = 496, maxZ = 522, door = "east", height = 14 },
-	{ id = "sweets", title = "Doces do Candeeiro", minX = 20, maxX = 50, minZ = 496, maxZ = 522, door = "west", height = 14 },
+	{ id = "sweets", title = "Doces do Candeeiro", minX = 20, maxX = 50, minZ = 496, maxZ = 522, door = "west", height = 14, back = { side = "east", center = 515, width = 7 } },
 	{ id = "inn", title = "Estalagem do Candeeiro", minX = -34, maxX = 34, minZ = 544, maxZ = 580, door = "north", height = 18 },
 }
 
@@ -38,6 +38,9 @@ local function building(ctx, shop)
 		local openings = nil
 		if shop.door == name then
 			openings = { { center = doorAt, width = if name == "north" then 10 else 8, height = 11 } }
+		end
+		if shop.back and shop.back.side == name then -- porta para o depósito
+			openings = { { center = shop.back.center, width = shop.back.width, height = 11 } }
 		end
 		wall("ParedeLoja", "plaster", axis, from, to, at, t, floor, top, openings)
 	end
@@ -69,7 +72,7 @@ local function furniture(ctx)
 	piece("Prateleira", "shelf", -48.5, -46, 10, 498, 520)
 
 	-- Doceria: vitrine comprida e mesinhas
-	piece("Vitrine", "desk", 44, 47, 3.5, 500, 518)
+	piece("Vitrine", "desk", 44, 47, 3.5, 500, 509)
 	piece("Mesinha", "wood", 26, 29, 2.8, 498.5, 501.5)
 	piece("Mesinha", "wood", 26, 29, 2.8, 516.5, 519.5)
 

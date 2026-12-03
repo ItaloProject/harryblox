@@ -8,6 +8,7 @@ Jogo de magia em mundo aberto para o Roblox, com um universo original (sem marca
 - **Feitiços** (teclas 1 a 4): `Lumen` (luz), `Ignis` (fogo), `Glacio` (gelo, deixa o alvo lento), `Repelo` (empurra o alvo).
 - **Mana**: gasta a cada feitiço e regenera com o tempo. Feitiços têm cooldown.
 - **Academia Lumária** (castelo-escola): muralhas, portão com ponte, torres, pátio com fonte e arcadas, Grande Escadaria com dois andares de galerias e Salão Principal com as quatro Ordens (Sol, Maré, Bosque e Brasa). Biblioteca de dois andares com mezanino e Seção Reservada, salas de Feitiços e de Runas e corredores ligando tudo. Nos andares de cima: História da Magia, Criaturas, Galeria dos Fundadores, Gabinete da Direção, Sala dos Troféus e Encantamentos. Em volta: claustro, cozinhas com despensa, sala dos professores, quartos, enfermaria e salão de duelos. Nos quatro cantos, as Torres das Ordens (Sol, Maré, Bosque e Brasa), cada uma com salão comunal e dois andares de dormitórios, ligadas às alas por passarelas no 2º andar. Atrás do Salão Principal, o Observatório, com escada em espiral, terraço com luneta, Sala de Astronomia e Mapas Celestes. No subsolo, o Laboratório de Poções, o depósito de ingredientes, a adega, uma sala trancada e uma passagem secreta, escondida na adega, que sai perto do píer do lago.
+- **Caminho secreto até a Doceria**: barris falsos na parede sul do vestíbulo do subsolo, túnel sob o pátio, Gruta dos Cristais (com um nicho), galeria envidraçada sob a Ponte Velha e escada até o depósito nos fundos da Doces do Candeeiro. Conferido pelos testes; falta ver no jogo.
 - **Professores**: Aurélia Venn (Feitiços), Iara Monteluz (Runas), Otávio Pena (Biblioteca), Diretora Celeste Âmbar (Direção), Mestre Caio Ferraz (Duelos), Dalva Rocha (Enfermaria), Bento Corvalho (Poções) e Teodoro Sarça (Ervas e Criaturas, nas estufas) respondem com falas ao segurar E. As salas novas ainda não têm aulas, duelos nem cura: são lugares para explorar.
 - **Mundo aberto**, tudo alcançável a pé, sem pular (o cenário é o mesmo em todas as partidas):
   - ao sul, a **Ponte Velha** sobre um desfiladeiro (com escada para quem cai) e a **Vila do Candeeiro**: praça, quatro lojas e a estalagem onde se entra, e casas fechadas;
@@ -56,6 +57,7 @@ src/server/castle/Towers.lua  Planta das Torres das Ordens, passarelas e Observa
 src/server/castle/TowersDecor.lua  Enfeites das torres, passarelas e Observatório
 src/server/castle/Cellar.lua Planta do subsolo, da passagem secreta e do terreno a retirar
 src/server/castle/CellarDecor.lua  Enfeites do subsolo, da passagem e da saída do lago
+src/server/regions/Tunnel.lua  Planta do caminho secreto, do portão à Doceria (TunnelDecor: enfeites)
 src/server/regions/Map.lua   Junta as regiões: peças, terreno, caminhos e lugares
 src/server/regions/          Gorge, Village, Lakeside, Gardens, Woods, Peaks (plantas)
                              e VillageDecor, WatersDecor, WildsDecor (enfeites)

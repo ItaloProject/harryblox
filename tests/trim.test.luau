@@ -9,6 +9,7 @@ local Cellar = require("../src/server/castle/Cellar")
 local Map = require("../src/server/regions/Map")
 local Gorge = require("../src/server/regions/Gorge")
 local Village = require("../src/server/regions/Village")
+local Tunnel = require("../src/server/regions/Tunnel")
 local Lakeside = require("../src/server/regions/Lakeside")
 local Gardens = require("../src/server/regions/Gardens")
 local Woods = require("../src/server/regions/Woods")
@@ -341,7 +342,7 @@ do
 end
 
 do
-	local plan = Map.build(Geometry, { Gorge, Village, Lakeside, Gardens, Woods, Peaks })
+	local plan = Map.build(Geometry, { Gorge, Village, Tunnel, Lakeside, Gardens, Woods, Peaks })
 	local blocked = Scatter.blocked(plan)
 	local function isBlocked(x, z)
 		for _, r in blocked do

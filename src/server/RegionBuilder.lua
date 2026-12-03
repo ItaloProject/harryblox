@@ -4,6 +4,7 @@ local regions = script.Parent:WaitForChild("regions")
 local VillageDecor = require(regions:WaitForChild("VillageDecor"))
 local WildsDecor = require(regions:WaitForChild("WildsDecor"))
 local WatersDecor = require(regions:WaitForChild("WatersDecor"))
+local TunnelDecor = require(regions:WaitForChild("TunnelDecor"))
 local Kit = require(script.Parent:WaitForChild("BuildKit"))
 
 local RegionBuilder = {}
@@ -45,6 +46,7 @@ function RegionBuilder.Build(folder, plan)
 	end
 
 	VillageDecor.apply(regionsFolder)
+	TunnelDecor.apply(regionsFolder)
 	WildsDecor.apply(regionsFolder)
 	WatersDecor.apply(regionsFolder)
 	Kit.rugBorders(regionsFolder)

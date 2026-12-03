@@ -4,6 +4,8 @@ local Gorge = {}
 Gorge.Rect = { minX = -260, maxX = 260, minZ = 280, maxZ = 340 }
 Gorge.Floor = -40 -- topo do leito
 Gorge.Deck = 0.6 -- tabuleiro da ponte
+-- Faixa dos pilares por onde passa a galeria secreta (regions/Tunnel)
+Gorge.Gallery = { bottom = -23, top = -8.8 }
 
 function Gorge.build(ctx)
 	local add, addAll, G = ctx.add, ctx.addAll, ctx.G
@@ -25,7 +27,8 @@ function Gorge.build(ctx)
 		add("Parapeito", "oldStone", side, side + 1, deck, deck + 3.5, 272, 348)
 	end
 	for _, z in { 297, 317 } do
-		add("PilarDaPonte", "oldStone", -7, 7, floor, -1, z, z + 6)
+		add("PilarDaPonte", "oldStone", -7, 7, floor, Gorge.Gallery.bottom, z, z + 6)
+		add("PilarDaPonte", "oldStone", -7, 7, Gorge.Gallery.top, -1, z, z + 6)
 	end
 	-- Muretas na beira, dos dois lados da ponte
 	for _, z in { 278, 340.6 } do

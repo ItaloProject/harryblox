@@ -54,7 +54,7 @@ local function rooms(ctx)
 	-- Vestíbulo
 	w("z", -128, -74, 13)
 	w("x", 12, 56, -127)
-	w("x", 12, 56, -75)
+	w("x", 12, 56, -75, { { center = 48, width = 10, height = Cellar.PassageTop - FLOOR } }) -- passagem secreta
 	w("z", -128, -40, 57, { door(-114) }) -- também fecha o laboratório a oeste
 
 	-- Corredor
@@ -172,12 +172,45 @@ local function passage(ctx)
 	ctx.carve(G.box(204, 236, -24, 4, 140, 164))
 end
 
+-- Começo do caminho secreto até a Doceria. Daqui até z = 150 é planta do castelo;
+-- o resto está em regions/Tunnel
+local function secretWay(ctx)
+	local add, G = ctx.add, ctx.G
+	local FLOOR, TOP = Cellar.Floor, Cellar.PassageTop
+
+	local function floor(minX, maxX, minZ, maxZ)
+		add("PisoSecreto", "floor", minX, maxX, FLOOR - 1.6, FLOOR, minZ, maxZ)
+	end
+	local function ceiling(minX, maxX, minZ, maxZ)
+		add("TetoSecreto", "stone", minX, maxX, TOP, TOP + 1.6, minZ, maxZ)
+	end
+	local function side(minX, maxX, minZ, maxZ)
+		add("ParedeSecreta", "wall", minX, maxX, FLOOR, TOP, minZ, maxZ)
+	end
+
+	-- o vestíbulo e o cotovelo já têm o piso do subsolo até x = 12
+	floor(-8, 12, -62, -40)
+	floor(-8, 8, -40, 150)
+	ceiling(40, 56, -74, -62)
+	ceiling(-8, 56, -62, -46)
+	ceiling(-8, 8, -46, 150)
+	side(40, 42, -74, -62)
+	side(54, 56, -74, -46)
+	side(-8, 42, -62, -60)
+	side(6, 54, -48, -46)
+	side(-8, -6, -60, 150)
+	side(6, 8, -46, 150)
+
+	ctx.carve(G.box(-12, 12, -24, -8, 112, 152))
+end
+
 function Cellar.build(ctx)
 	local FLOOR = Cellar.Floor
 	stairs(ctx)
 	rooms(ctx)
 	furniture(ctx)
 	passage(ctx)
+	secretWay(ctx)
 
 	-- Os caldeirões que ficavam no pátio mudaram para o laboratório
 	ctx.anchors.cauldrons = { { 116, FLOOR + 0.1, -90 }, { 116, FLOOR + 0.1, -74 } }

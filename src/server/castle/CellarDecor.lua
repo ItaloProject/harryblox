@@ -267,6 +267,35 @@ local function passage(parent, floor)
 	end
 end
 
+-- Caminho secreto até a Doceria: barris falsos na entrada, que se atravessam, e
+-- escoras e lanternas até o limite do castelo
+local function secretWay(parent, floor)
+	local top = Cellar.PassageTop
+	box(parent, "ParedeFalsa", 43, 53, floor, top, -74.9, -74.6, Color3.fromRGB(58, 38, 25), WOOD).CastShadow = false
+	for row, count in { 3, 3, 2 } do
+		for i = 1, count do
+			local x = 43 + (i - 0.5) * 10 / 3 + (if count == 2 then 10 / 6 else 0)
+			local y = floor + 1.65 + (row - 1) * 3.2
+			rod(parent, "BarrilFalso", Vector3.new(x, y, -75.8), 1.6, 3.2, "z", Color3.fromRGB(110, 74, 46), PLANKS)
+			rod(parent, "TampaFalsa", Vector3.new(x, y, -76.65), 0.15, 2.6, "z", Color3.fromRGB(128, 90, 56), PLANKS)
+		end
+	end
+	local function beamAcross(z)
+		for _, x in { -6, 5.2 } do
+			box(parent, "Escora", x, x + 0.8, floor, top, z - 0.4, z + 0.4, DARK_WOOD, WOOD)
+		end
+		box(parent, "Viga", -6, 6, top - 0.7, top, z - 0.4, z + 0.4, DARK_WOOD, WOOD)
+	end
+	for z = -34, 144, 25 do
+		beamAcross(z)
+	end
+	lantern(parent, 48, top - 1.4, -67, TORCH, 24)
+	lantern(parent, 22, top - 1.4, -54, TORCH, 28)
+	for _, z in { -20, 20, 62, 104, 142 } do
+		lantern(parent, 4.8, top - 2.2, z, TORCH, 30)
+	end
+end
+
 -- Saída a céu aberto, entre o castelo e o Lago Espelhado
 local function dock(parent, levels)
 	local ground = levels.Ground
@@ -303,6 +332,7 @@ function CellarDecor.apply(parent, layout)
 	storeroom(parent, floor)
 	winery(parent, floor, levels)
 	passage(parent, floor)
+	secretWay(parent, floor)
 	dock(parent, levels)
 end
 
