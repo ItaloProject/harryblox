@@ -106,7 +106,7 @@ function MapService.Init(world)
 		if not valid then
 			return nil
 		end
-		return { drawing = MapDraw.build(floorId, world, secretsOf(player)), found = MapService.GetList(player) }
+		return { drawing = MapDraw.cached(floorId, world, secretsOf(player)), found = MapService.GetList(player) }
 	end
 
 	Remotes.MapHold.OnServerEvent:Connect(function(player, holding)

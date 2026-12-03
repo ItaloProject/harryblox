@@ -273,5 +273,18 @@ return function(MapData)
 		return { bounds = bounds, rects = rects, circles = {}, lines = {}, rooms = roomsOf(id, bounds, rects, found) }
 	end
 
-	return { build = build }
+	-- O mundo não muda durante a partida: cada andar só é calculado de novo quando
+	-- muda o conjunto de segredos descobertos. Quem chama não deve alterar o resultado
+	local cache = {}
+	local function cached(id, world, found)
+		local key = id .. "|" .. table.concat(MapData.list(found), ",")
+		local drawing = cache[key]
+		if not drawing then
+			drawing = build(id, world, found)
+			cache[key] = drawing
+		end
+		return drawing
+	end
+
+	return { build = build, cached = cached }
 end

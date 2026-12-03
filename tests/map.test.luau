@@ -193,4 +193,12 @@ assert(roomAt(shownRooms, 0, 60) and roomAt(shownRooms, 0, 60).k == "secreto", "
 assert(roomAt(shownRooms, 48, -95).k == "circulacao", "o vestíbulo não deve virar parte do túnel")
 assert(#MapDraw.build("mundo", world, everything).rooms == 0, "o mundo não tem salas nesta etapa")
 
+-- Cache: mesma planta para o mesmo conjunto de segredos, outra quando ele muda
+local first = MapDraw.cached("subsolo", world, {})
+assert(MapDraw.cached("subsolo", world, {}) == first, "a planta deveria vir do cache")
+assert(MapDraw.cached("subsolo", world, { tunel = true }) ~= first, "segredo novo precisa de planta nova")
+assert(#MapDraw.cached("subsolo", world, { tunel = true }).rects > #first.rects, "a planta com o túnel deveria ter mais traços")
+assert(MapDraw.cached("terreo", world, { tunel = true }) ~= MapDraw.cached("subsolo", world, { tunel = true }), "andares diferentes não dividem cache")
+assert(#MapDraw.cached("subsolo", world, {}).rects == #MapDraw.build("subsolo", world, {}).rects, "o cache muda o desenho")
+
 print("map: OK (" .. #MapData.Places .. " destinos)")
