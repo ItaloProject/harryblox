@@ -183,17 +183,20 @@ local function observatory(ctx)
 		wall("ParedeObservatorio", "wall", "x", -13, 13, z, 2, GROUND, TOP - SLAB)
 	end
 
-	-- Escada em espiral quadrada em volta de um pilar: oeste, norte, leste, sul
-	add("PilarCentral", "innerWall", -6, 6, BASE, TOP - SLAB, -271, -259)
+	-- Escada em espiral quadrada em volta de um pilar: oeste, norte, leste, sul.
+	-- Pilar estreito em x (8) e lances oeste/leste largos (9 studs), para a
+	-- câmera não ficar apertada; norte/sul seguem com 7, para a corrida
+	-- continuar com 12 e o degrau com 1,2 de profundidade
+	add("PilarCentral", "innerWall", -4, 4, BASE, TOP - SLAB, -271, -259)
 	local sides = {
-		{ axis = "z", crossMin = -13, crossMax = -6, from = -259, to = -271 },
+		{ axis = "z", crossMin = -13, crossMax = -4, from = -259, to = -271 },
 		{ axis = "x", crossMin = -278, crossMax = -271, from = -6, to = 6 },
-		{ axis = "z", crossMin = 6, crossMax = 13, from = -271, to = -259 },
+		{ axis = "z", crossMin = 4, crossMax = 13, from = -271, to = -259 },
 		{ axis = "x", crossMin = -259, crossMax = -252, from = 6, to = -6 },
 	}
 	-- Patamar no canto onde cada lance termina: noroeste, nordeste, sudeste, sudoeste
 	local corners = { { -13, -6, -278, -271 }, { 6, 13, -278, -271 }, { 6, 13, -259, -252 }, { -13, -6, -259, -252 } }
-	local flights = math.floor((TOP - BASE) / 10 + 0.5)
+	local flights = 10 -- termina no lance norte, como o vão do terraço
 	for i = 1, flights do
 		local index = (i - 1) % 4 + 1
 		local spec = table.clone(sides[index])

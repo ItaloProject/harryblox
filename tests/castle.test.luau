@@ -291,9 +291,9 @@ end
 
 -- Observatório: do Salão Principal ao terraço, pelas duas portas atrás da mesa
 local spiral = {
-	{ -9.5, -274.5 }, { 9.5, -274.5 }, { 9.5, -255.5 }, { -9.5, -255.5 },
-	{ -9.5, -274.5 }, { 9.5, -274.5 }, { 9.5, -255.5 }, { -9.5, -255.5 },
-	{ -9.5, -274.5 }, { 9.5, -274.5 }, { 9.5, -262 }, { 0, -258 },
+	{ -8.5, -274.5 }, { 8.5, -274.5 }, { 8.5, -255.5 }, { -8.5, -255.5 },
+	{ -8.5, -274.5 }, { 8.5, -274.5 }, { 8.5, -255.5 }, { -8.5, -255.5 },
+	{ -8.5, -274.5 }, { 8.5, -274.5 }, { 8.5, -262 }, { 0, -258 },
 }
 for _, side in { -1, 1 } do
 	local waypoints = { { side * 34, -224 }, { side * 34, -244 }, { side * 34, -255 }, { side * 20, -255.5 }, { side * 10, -255.5 }, { -9.5, -255.5 } }
@@ -301,6 +301,21 @@ for _, side in { -1, 1 } do
 		table.insert(waypoints, point)
 	end
 	route("salão ao terraço do Observatório", { 0, 0.6, -222 }, waypoints, 102.6)
+end
+
+do
+	-- O vão da espiral é mais largo: pilar estreito em x e lances oeste/leste
+	-- com pelo menos 9 studs, para a câmera caber
+	local widest = 0
+	for _, piece in plan.pieces do
+		local b = piece.box
+		if piece.name == "PilarCentral" then
+			assert(b.maxX - b.minX <= 8, "pilar central largo demais em x: a pista fica apertada")
+		elseif piece.name == "EscadaObservatorio" then
+			widest = math.max(widest, b.maxX - b.minX, b.maxZ - b.minZ)
+		end
+	end
+	assert(widest >= 9, "nenhum lance da espiral ficou largo: " .. widest)
 end
 
 -- Torres: não se cai pelos vãos nem pelos lados das escadas

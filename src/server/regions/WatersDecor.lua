@@ -109,10 +109,11 @@ local function lake(parent)
 	end
 	lantern(parent, middle + 3, deck + 10.5, (house.minZ + house.maxZ) / 2, 26, GLOW)
 
-	-- A placa "Ancoradouro do Lago" já fica na saída da passagem secreta
-	local signX = 262
-	sign(parent, "Placa", signX, signX + 0.4, 4, 7, 168, 180, Enum.NormalId.Left, "Lago Espelhado")
-	column(parent, "Poste", signX + 0.2, 0, 174, 0.35, 4, TIMBER, WOOD)
+	-- A placa "Ancoradouro do Lago" fica na saída da passagem secreta; esta fica
+	-- na ponta do píer, para as duas não ficarem lado a lado na chegada
+	local signX = 330
+	sign(parent, "Placa", signX, signX + 0.4, 4, 7, 166, 178, Enum.NormalId.Left, "Lago Espelhado")
+	column(parent, "Poste", signX + 0.2, 0, 172, 0.35, 4, TIMBER, WOOD)
 end
 
 local function plant(parent, x, y, z, size)

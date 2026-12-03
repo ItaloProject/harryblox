@@ -301,7 +301,7 @@ local function observatory(parent, layout)
 	end
 
 	-- Dentro da torre: lanternas e janelas ao longo da subida
-	local corners = { Vector3.new(-9.5, 0, -274.5), Vector3.new(9.5, 0, -274.5), Vector3.new(9.5, 0, -255.5), Vector3.new(-9.5, 0, -255.5) }
+	local corners = { Vector3.new(-8.5, 0, -274.5), Vector3.new(8.5, 0, -274.5), Vector3.new(8.5, 0, -255.5), Vector3.new(-8.5, 0, -255.5) }
 	for i = 1, 9 do
 		local corner = corners[(i - 1) % 4 + 1]
 		local y = base + i * 10 + 4
