@@ -129,6 +129,10 @@ assert(stacked.a and stacked.b == nil, "nomes embaixo, um sobre o outro, não se
 local apart = MapView.pickLabels({ below("a", 0, 0, 1), below("b", 0, 12, 2) }, labelView, VW, VH)
 assert(apart.a and apart.b, "nomes embaixo com 48 px de distância cabem")
 
+-- Nome sem marcador (gap negativo): centrado no próprio ponto
+local plain = MapView.pickLabels({ { id = "p", x = 0, z = 0, w = 120, h = 20, priority = 4, below = true, gap = 0 }, below("m", 0, 0, 3) }, labelView, VW, VH)
+assert(plain.m and not plain.p, "o nome do marcador (prioridade melhor) toma o lugar do nome sem marcador")
+
 -- Largura de texto com acentos conta letras, não bytes
 assert(MapView.textWidth("Sala de Poções", 14) == 14 * 14 * 0.58, "largura do texto")
 

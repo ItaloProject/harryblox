@@ -27,8 +27,21 @@ local function rgb(r, g, b)
 	return Color3.fromRGB(r, g, b)
 end
 
+-- Degraus: listras alternadas ao longo da escada
+local STEPS = (function()
+	local light, dark = rgb(184, 152, 116), rgb(130, 102, 74)
+	local keys, count = {}, 8
+	for i = 0, count - 1 do
+		local color = if i % 2 == 0 then light else dark
+		table.insert(keys, ColorSequenceKeypoint.new(if i == 0 then 0 else i / count + 0.001, color))
+		table.insert(keys, ColorSequenceKeypoint.new(if i == count - 1 then 1 else (i + 1) / count, color))
+	end
+	return ColorSequence.new(keys)
+end)()
+
 local PARCHMENT, INK, GOLD = rgb(226, 208, 166), rgb(62, 40, 24), rgb(190, 140, 50)
 local PAPER = rgb(238, 224, 188)
+local GREEN = rgb(20, 130, 50)
 local LOOKS = {
 	parede = rgb(82, 54, 32), grade = rgb(150, 122, 92), escada = rgb(160, 128, 96),
 	porta = rgb(204, 128, 36), vazio = rgb(150, 128, 108), ponte = rgb(130, 106, 80),
@@ -36,7 +49,7 @@ local LOOKS = {
 local ZINDEX = { parede = 4, porta = 5 }
 local KIND_COLORS = {
 	aula = rgb(150, 170, 196), servico = rgb(160, 176, 120), honra = rgb(176, 110, 124),
-	circulacao = rgb(214, 196, 150), secreto = rgb(160, 130, 190),
+	circulacao = rgb(214, 196, 150), secreto = rgb(160, 130, 190), mundo = rgb(150, 184, 140),
 }
 local ORDER_COLORS = { ["Sol"] = rgb(224, 178, 72), ["Maré"] = rgb(98, 152, 204), ["Bosque"] = rgb(106, 164, 94), ["Brasa"] = rgb(206, 104, 72) }
 local LEGEND = { "aula", "ordem", "servico", "honra", "circulacao", "secreto" }
@@ -133,16 +146,45 @@ local art = nil -- quadro com o desenho do andar atual
 local camada = frame(viewport, { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 2 })
 local names = nil -- quadro com nomes e marcadores do andar atual
 
--- Marca do jogador: seta com um anel que pulsa
-local here = frame(camada, { AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(24, 24), BackgroundTransparency = 1, ZIndex = 20, Visible = false })
-local ring = frame(here, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(18, 18), BackgroundTransparency = 1 })
-make("UICorner", ring, { CornerRadius = UDim.new(1, 0) })
-local ringStroke = make("UIStroke", ring, { Color = rgb(20, 130, 50), Thickness = 3 })
-local arrow = label(here, "▲", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(24, 24), TextSize = 22, TextColor3 = rgb(20, 130, 50), Font = Enum.Font.GothamBold, ZIndex = 2 })
-make("UIStroke", arrow, { Color = PARCHMENT, Thickness = 1.5 })
-local pulse = TweenInfo.new(1.1, Enum.EasingStyle.Sine, Enum.EasingDirection.Out, -1)
-TweenService:Create(ring, pulse, { Size = UDim2.fromOffset(46, 46) }):Play()
-TweenService:Create(ringStroke, pulse, { Transparency = 1 }):Play()
+-- Marca do jogador: disco com seta, anéis que pulsam e o nome "Você"
+local here = frame(camada, { AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(44, 44), BackgroundTransparency = 1, ZIndex = 20, Visible = false })
+local function aura(size)
+	local ring = frame(here, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(size, size), BackgroundTransparency = 1 })
+	make("UICorner", ring, { CornerRadius = UDim.new(1, 0) })
+	return ring, make("UIStroke", ring, { Color = GREEN, Thickness = 3 })
+end
+local herePx, herePy = 0, 0 -- onde a marca está na tela
+local ring, ringStroke = aura(36)
+local ring2, ring2Stroke = aura(36)
+local disc = frame(here, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(36, 36), BackgroundColor3 = PAPER, ZIndex = 2 })
+make("UICorner", disc, { CornerRadius = UDim.new(1, 0) })
+make("UIStroke", disc, { Color = GREEN, Thickness = 3 })
+local arrow = label(here, "▲", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(36, 36), TextSize = 26, TextColor3 = GREEN, Font = Enum.Font.GothamBold, ZIndex = 3 })
+local youTag = label(here, "Você", {
+	AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 1, 1), Size = UDim2.fromOffset(48, 17), BackgroundTransparency = 0, BackgroundColor3 = GREEN,
+	TextColor3 = rgb(244, 236, 210), TextSize = 13, Font = Enum.Font.GothamBold, ZIndex = 3,
+})
+make("UICorner", youTag, { CornerRadius = UDim.new(0, 6) })
+
+-- Brilho em volta do destino escolhido
+local starGlow = frame(camada, { AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(40, 40), BackgroundTransparency = 1, ZIndex = 4, Visible = false })
+make("UICorner", starGlow, { CornerRadius = UDim.new(1, 0) })
+local starStroke = make("UIStroke", starGlow, { Color = GOLD, Thickness = 3 })
+
+-- Efeito de magia: só código, vive enquanto o mapa está aberto
+local magic = frame(viewport, { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 3 })
+local MOTES = if isTouch then 8 else 14
+local magicRun = 0
+local pulses = {}
+local function pulseOf(target, goal, delay)
+	table.insert(pulses, TweenService:Create(target, TweenInfo.new(1.4, Enum.EasingStyle.Sine, Enum.EasingDirection.Out, -1, false, delay or 0), goal))
+end
+pulseOf(ring, { Size = UDim2.fromOffset(78, 78) })
+pulseOf(ringStroke, { Transparency = 1 })
+pulseOf(ring2, { Size = UDim2.fromOffset(78, 78) }, 0.7)
+pulseOf(ring2Stroke, { Transparency = 1 }, 0.7)
+pulseOf(starGlow, { Size = UDim2.fromOffset(72, 72) })
+pulseOf(starStroke, { Transparency = 1 })
 
 -- Faixa de cima -------------------------------------------------------------------
 local header = frame(panel, { Position = UDim2.fromOffset(6, 6), Size = UDim2.new(1, -12, 0, 46), BackgroundColor3 = PARCHMENT, BackgroundTransparency = 0.12, ZIndex = 10 })
@@ -153,8 +195,8 @@ local tabs = frame(header, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDi
 make("UISizeConstraint", tabs, { MaxSize = Vector2.new(470, 34) })
 make("UIListLayout", tabs, { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder })
 
-local closeButton = button(header, "✕", { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -8, 0.5, 0), Size = UDim2.fromOffset(44, 34), TextSize = 18, ZIndex = 11 })
-local drawerButton = button(header, "Destinos ▸", { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -58, 0.5, 0), Size = UDim2.fromOffset(104, 34), TextSize = 14, BackgroundColor3 = GOLD, TextColor3 = INK, ZIndex = 11 })
+local closeButton = button(header, "X", { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -8, 0.5, 0), Size = UDim2.fromOffset(44, 34), TextSize = 18, ZIndex = 11 })
+local drawerButton = button(header, "Destinos >", { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -58, 0.5, 0), Size = UDim2.fromOffset(104, 34), TextSize = 14, BackgroundColor3 = GOLD, TextColor3 = INK, ZIndex = 11 })
 
 -- Aviso (descoberta de segredo e outras mensagens do jogo) fica na faixa de cima
 local notice = label(panel, "", {
@@ -167,8 +209,8 @@ make("UISizeConstraint", notice, { MaxSize = Vector2.new(760, 30) })
 -- Zoom, centrar e bússola
 local controls = frame(panel, { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 14, 1, -14), Size = UDim2.fromOffset(44, 148), BackgroundTransparency = 1, ZIndex = 10 })
 local zoomIn = button(controls, "+", { Position = UDim2.fromOffset(0, 0), Size = UDim2.fromOffset(44, 44), TextSize = 24, ZIndex = 11 })
-local zoomOut = button(controls, "−", { Position = UDim2.fromOffset(0, 52), Size = UDim2.fromOffset(44, 44), TextSize = 24, ZIndex = 11 })
-local centerButton = button(controls, "◎", { Position = UDim2.fromOffset(0, 104), Size = UDim2.fromOffset(44, 44), TextSize = 22, BackgroundColor3 = GOLD, TextColor3 = INK, ZIndex = 11 })
+local zoomOut = button(controls, "-", { Position = UDim2.fromOffset(0, 52), Size = UDim2.fromOffset(44, 44), TextSize = 24, ZIndex = 11 })
+local centerButton = button(controls, "Eu", { Position = UDim2.fromOffset(0, 104), Size = UDim2.fromOffset(44, 44), TextSize = 17, BackgroundColor3 = GOLD, TextColor3 = INK, ZIndex = 11 })
 label(panel, "N ↑", { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 64, 1, -16), Size = UDim2.fromOffset(40, 20), TextSize = 14, Font = Enum.Font.GothamBold, ZIndex = 10 })
 
 -- Legenda (some quando há destino escolhido)
@@ -205,7 +247,8 @@ local currentTab = "terreo"
 local selected, destination = nil, nil
 local drawing, view, limits = nil, nil, nil
 local vw, vh = 100, 100
-local entries = {} -- { place, marker, tag, w, h }
+local entries = {} -- { place, marker, dot, tag, w, h }
+local plain = {} -- nomes sem marcador (corredores)
 local expanded = {} -- andares abertos na lista
 local drawerOpen = DRAWER_OPEN
 local playerFloor = "terreo"
@@ -234,6 +277,10 @@ local function projectedHere()
 	end
 	local p = root.Position
 	return p, MapData.floorOf(p.X, p.Y - 3, p.Z)
+end
+
+local function sameMap(tab, floor)
+	return tab == floor or (tab == "mundo" and floor ~= "subsolo")
 end
 
 -- Mochila escondida e jogador parado enquanto o mapa está aberto -------------------------
@@ -290,12 +337,14 @@ local function paintSelection()
 	for _, entry in entries do
 		local chosen = selected ~= nil and selected.id == entry.place.id
 		entry.marker.Text = if chosen then "★" else ""
-		entry.marker.TextSize = if chosen then 30 else 14
+		entry.marker.TextSize = if chosen then 34 else 14
 		entry.marker.TextColor3 = rgb(200, 40, 30)
+		entry.marker.TextStrokeTransparency = if chosen then 0 else 1
+		entry.marker.TextStrokeColor3 = PARCHMENT
 		entry.dot.Visible = not chosen
-		entry.tag.BackgroundTransparency = if chosen then 0.1 else 1
-		entry.tag.BackgroundColor3 = GOLD
-		entry.tag.Font = if chosen then Enum.Font.GothamBold else Enum.Font.GothamMedium
+		entry.tag.BackgroundTransparency = if chosen then 0.02 else 0.18
+		entry.tag.BackgroundColor3 = if chosen then GOLD else PARCHMENT
+		entry.tag.Font = if chosen or entry.place.priority == 1 then Enum.Font.GothamBold else Enum.Font.GothamMedium
 	end
 end
 
@@ -348,9 +397,16 @@ local function draw(newDrawing)
 	entries = {}
 
 	for _, r in drawing.rooms do
+		local color = kindColor(r.k, r.order)
+		local tint = r.n % 3
+		if tint == 1 then
+			color = color:Lerp(rgb(255, 255, 255), 0.22)
+		elseif tint == 2 then
+			color = color:Lerp(INK, 0.14)
+		end
 		frame(art, {
 			Position = UDim2.fromOffset(px(r.x0, b.minX), px(r.z0, b.minZ)), Size = UDim2.fromOffset((r.x1 - r.x0) * BASE, (r.z1 - r.z0) * BASE),
-			BackgroundColor3 = kindColor(r.k, r.order), BackgroundTransparency = 0.2, ZIndex = 1,
+			BackgroundColor3 = color, BackgroundTransparency = 0.15, ZIndex = 1,
 		})
 	end
 	for _, circle in drawing.circles do
@@ -371,27 +427,44 @@ local function draw(newDrawing)
 		})
 	end
 	for _, r in drawing.rects do
-		frame(art, {
+		local piece = frame(art, {
 			Position = UDim2.fromOffset(px(r.x0, b.minX), px(r.z0, b.minZ)),
 			Size = UDim2.fromOffset(math.max((r.x1 - r.x0) * BASE, 3), math.max((r.z1 - r.z0) * BASE, 3)),
-			BackgroundColor3 = LOOKS[r.k] or INK, ZIndex = ZINDEX[r.k] or 3,
+			BackgroundColor3 = if r.k == "escada" then rgb(255, 255, 255) else LOOKS[r.k] or INK, ZIndex = ZINDEX[r.k] or 3,
 		})
+		if r.k == "escada" then
+			make("UIGradient", piece, { Color = STEPS, Rotation = if r.z1 - r.z0 > r.x1 - r.x0 then 90 else 0 })
+		end
+	end
+
+	plain = {}
+	for i, l in drawing.labels do
+		local w, h = MapView.textWidth(l.name, 12) + 8, 16
+		local tag = label(names, l.name, {
+			Size = UDim2.fromOffset(w, h), TextSize = 12, Font = Enum.Font.GothamMedium, TextColor3 = rgb(108, 88, 64),
+			TextStrokeColor3 = PARCHMENT, TextStrokeTransparency = 0.3, ZIndex = 4,
+		})
+		table.insert(plain, { id = "corredor" .. i, x = l.x, z = l.z, tag = tag, w = w, h = h })
 	end
 
 	local size = if isTouch then 16 else 14
 	for _, place in MapData.visiblePlaces(found) do
 		if place.floor == currentTab then
-			local text = (if place.secret then "✦ " else "") .. place.name
-			local w, h = MapView.textWidth(text, size) + 12, size + 10
-			local marker = make("TextButton", names, { AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(32, 32), BackgroundTransparency = 1, Text = "", Font = Enum.Font.GothamBold, ZIndex = 5 })
-			local dot = frame(marker, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(13, 13), BackgroundColor3 = rgb(40, 90, 140) })
+			local text = (if place.secret then "* " else "") .. place.name
+			local w, h = MapView.textWidth(text, size) + 14, size + 8
+			local color = kindColor(place.kind, place.order)
+			local marker = make("TextButton", names, { AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(36, 36), BackgroundTransparency = 1, Text = "", Font = Enum.Font.GothamBold, ZIndex = 5 })
+			local dot = frame(marker, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(22, 22), BackgroundColor3 = color })
 			make("UICorner", dot, { CornerRadius = UDim.new(1, 0) })
-			make("UIStroke", dot, { Color = PARCHMENT, Thickness = 2 })
+			make("UIStroke", dot, { Color = INK, Thickness = 2.5 })
+			local core = frame(dot, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(7, 7), BackgroundColor3 = PARCHMENT })
+			make("UICorner", core, { CornerRadius = UDim.new(1, 0) })
 			local tag = make("TextButton", names, {
-				Size = UDim2.fromOffset(w, h), BackgroundTransparency = 1, BorderSizePixel = 0, Text = text, TextSize = size, Font = Enum.Font.GothamMedium,
-				TextColor3 = INK, TextStrokeColor3 = PARCHMENT, TextStrokeTransparency = 0.25, ZIndex = 6, AutoButtonColor = false,
+				Size = UDim2.fromOffset(w, h), BackgroundColor3 = PARCHMENT, BackgroundTransparency = 0.18, BorderSizePixel = 0, Text = text, TextSize = size, Font = Enum.Font.GothamMedium,
+				TextColor3 = INK, ZIndex = 6, AutoButtonColor = false,
 			})
-			make("UICorner", tag, { CornerRadius = UDim.new(0, 5) })
+			make("UICorner", tag, { CornerRadius = UDim.new(0, 6) })
+			make("UIStroke", tag, { Color = color:Lerp(INK, 0.35), Thickness = 1.5, ApplyStrokeMode = Enum.ApplyStrokeMode.Border })
 			local entry = { place = place, marker = marker, dot = dot, tag = tag, w = w, h = h }
 			table.insert(entries, entry)
 			local function choose()
@@ -417,14 +490,29 @@ local function layoutNames()
 	local items = {}
 	for _, entry in entries do
 		local chosen = selected ~= nil and selected.id == entry.place.id
-		table.insert(items, { id = entry.place.id, x = entry.place.x, z = entry.place.z, w = entry.w, h = entry.h, priority = entry.place.priority, forced = chosen })
+		table.insert(items, { id = entry.place.id, x = entry.place.x, z = entry.place.z, w = entry.w, h = entry.h, priority = entry.place.priority, forced = chosen, below = true })
+	end
+	for _, entry in plain do
+		table.insert(items, { id = entry.id, x = entry.x, z = entry.z, w = entry.w, h = entry.h, priority = 4, below = true, gap = -entry.h / 2 })
 	end
 	local shown = MapView.pickLabels(items, view, vw, vh)
 	for _, entry in entries do
 		local sx, sy = MapView.toScreen(view, vw, vh, entry.place.x, entry.place.z)
 		entry.marker.Position = UDim2.fromOffset(sx, sy)
-		entry.tag.Position = UDim2.fromOffset(sx + 9, sy - entry.h / 2)
+		entry.tag.Position = UDim2.fromOffset(sx - entry.w / 2, sy + MapView.BelowGap)
 		entry.tag.Visible = shown[entry.place.id] == true
+	end
+	for _, entry in plain do
+		local sx, sy = MapView.toScreen(view, vw, vh, entry.x, entry.z)
+		entry.tag.Position = UDim2.fromOffset(sx - entry.w / 2, sy - entry.h / 2)
+		entry.tag.Visible = shown[entry.id] == true
+	end
+	if selected and selected.floor == currentTab then
+		local sx, sy = MapView.toScreen(view, vw, vh, selected.x, selected.z)
+		starGlow.Position = UDim2.fromOffset(sx, sy)
+		starGlow.Visible = true
+	else
+		starGlow.Visible = false
 	end
 end
 
@@ -434,11 +522,15 @@ local function placeHere()
 		here.Visible = false
 		return
 	end
-	local visible = currentTab == floor or (currentTab == "mundo" and floor ~= "subsolo")
+	local visible = sameMap(currentTab, floor)
 	here.Visible = visible
 	if visible then
 		local x, y = MapView.toScreen(view, vw, vh, p.X, p.Z)
-		here.Position = UDim2.fromOffset(x, y)
+		local margin = 30
+		local off = x < margin or y < margin or x > vw - margin or y > vh - margin
+		herePx, herePy = math.clamp(x, margin, math.max(vw - margin, margin)), math.clamp(y, margin, math.max(vh - margin, margin))
+		here.Position = UDim2.fromOffset(herePx, herePy)
+		ring.Visible, ring2.Visible = not off, not off
 		local look = rootPart().CFrame.LookVector
 		arrow.Rotation = math.deg(math.atan2(look.X, -look.Z))
 	end
@@ -463,7 +555,7 @@ local function recenter()
 	end
 	local b = drawing.bounds
 	local p, floor = projectedHere()
-	local onPlayer = p ~= nil and (currentTab == floor or (currentTab == "mundo" and floor ~= "subsolo"))
+	local onPlayer = p ~= nil and sameMap(currentTab, floor)
 	local x, z = (b.minX + b.maxX) / 2, (b.minZ + b.maxZ) / 2
 	if onPlayer then
 		x, z = p.X, p.Z
@@ -498,7 +590,100 @@ local function arrange()
 	end
 	title.Visible = panel.AbsoluteSize.X >= 700
 	drawer.Visible = drawerOpen
-	drawerButton.Text = if drawerOpen then "Destinos ◂" else "Destinos ▸"
+	drawerButton.Text = if drawerOpen then "Destinos <" else "Destinos >"
+end
+
+-- Efeito de magia -----------------------------------------------------------------------------------------
+local function startMagic()
+	magicRun += 1
+	local run = magicRun
+	for _, tween in pulses do
+		tween:Play()
+	end
+	for i = 1, MOTES do
+		task.spawn(function()
+			local mote = frame(magic, { AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(4, 4), BackgroundColor3 = rgb(255, 226, 140), BackgroundTransparency = 1 })
+			make("UICorner", mote, { CornerRadius = UDim.new(1, 0) })
+			local random = Random.new(i * 7919 + run)
+			task.wait(random:NextNumber(0, 2.5))
+			while magicRun == run and mote.Parent do
+				local x, y = random:NextNumber(0.04, 0.96) * vw, random:NextNumber(0.1, 0.96) * vh
+				local life = random:NextNumber(2.2, 4)
+				local size = random:NextInteger(3, 6)
+				mote.Size = UDim2.fromOffset(size, size)
+				mote.Position = UDim2.fromOffset(x, y)
+				TweenService:Create(mote, TweenInfo.new(life, Enum.EasingStyle.Linear), { Position = UDim2.fromOffset(x + random:NextNumber(-14, 14), y - random:NextNumber(24, 56)) }):Play()
+				TweenService:Create(mote, TweenInfo.new(life / 2, Enum.EasingStyle.Sine, Enum.EasingDirection.Out, 0, true), { BackgroundTransparency = 0.1 }):Play()
+				task.wait(life)
+			end
+			mote:Destroy()
+		end)
+	end
+end
+
+local function stopMagic()
+	magicRun += 1
+	for _, tween in pulses do
+		tween:Cancel()
+	end
+	for _, child in magic:GetChildren() do
+		child:Destroy()
+	end
+end
+
+-- Ao abrir: dois anéis de luz saem do jogador e um brilho varre o pergaminho
+local function burst()
+	if not panel.Visible then
+		return
+	end
+	local run = magicRun
+	local cx, cy = vw / 2, vh / 2
+	if here.Visible then
+		cx, cy = herePx, herePy
+	end
+	local reach = math.max(vw, vh) * 1.1
+	for i = 0, 1 do
+		task.delay(i * 0.3, function()
+			if magicRun ~= run then
+				return
+			end
+			local wave = frame(magic, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(cx, cy), Size = UDim2.fromOffset(20, 20), BackgroundTransparency = 1 })
+			make("UICorner", wave, { CornerRadius = UDim.new(1, 0) })
+			local stroke = make("UIStroke", wave, { Color = rgb(255, 214, 110), Thickness = 4 })
+			local info = TweenInfo.new(1.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+			TweenService:Create(wave, info, { Size = UDim2.fromOffset(reach, reach) }):Play()
+			TweenService:Create(stroke, info, { Transparency = 1 }):Play()
+			task.delay(1.3, function()
+				wave:Destroy()
+			end)
+		end)
+	end
+	local sweep = frame(magic, { Position = UDim2.fromOffset(-180, 0), Size = UDim2.fromOffset(160, vh), BackgroundColor3 = rgb(255, 238, 180) })
+	make("UIGradient", sweep, {
+		Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 0.55), NumberSequenceKeypoint.new(1, 1) }),
+		Rotation = 12,
+	})
+	TweenService:Create(sweep, TweenInfo.new(1.3, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut), { Position = UDim2.fromOffset(vw + 20, 0) }):Play()
+	task.delay(1.4, function()
+		sweep:Destroy()
+	end)
+end
+
+-- Onde o jogador está: aviso quando se olha outro andar e ponto verde na aba do andar dele ---------------------
+local youChip = button(panel, "", {
+	AnchorPoint = Vector2.new(0, 0), Position = UDim2.fromOffset(14, 94), Size = UDim2.fromOffset(250, 30), TextSize = 14,
+	BackgroundColor3 = GREEN, TextColor3 = rgb(244, 236, 210), Visible = false, ZIndex = 12,
+})
+
+local function markYou()
+	for id, b in tabButtons do
+		local dot = b:FindFirstChild("VoceAqui")
+		if dot then
+			dot.Visible = id == playerFloor
+		end
+	end
+	youChip.Visible = panel.Visible and not sameMap(currentTab, playerFloor)
+	youChip.Text = "Você está: " .. floorLabel(playerFloor) .. " (ir até lá)"
 end
 
 -- Abas e lista de destinos --------------------------------------------------------------------
@@ -510,6 +695,7 @@ local function show(tab, mode)
 		b.BackgroundColor3 = if id == tab then GOLD else INK
 		b.TextColor3 = if id == tab then INK else rgb(244, 230, 196)
 	end
+	markYou()
 	requested += 1
 	local token = requested
 	local answer = drawings[tab]
@@ -560,7 +746,7 @@ function fillList()
 	for _, floor in sorted do
 		order += 1
 		local open = expanded[floor.id] or floor.id == playerFloor and expanded[floor.id] == nil
-		local head = button(list, (if open then "▾ " else "▸ ") .. floor.label, {
+		local head = button(list, (if open then "v " else "> ") .. floor.label, {
 			LayoutOrder = order, Size = UDim2.new(1, -8, 0, 34), TextSize = 15, Font = Enum.Font.Fantasy,
 			BackgroundColor3 = rgb(196, 172, 128), TextColor3 = INK, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 12,
 		})
@@ -574,7 +760,7 @@ function fillList()
 				if place.floor == floor.id then
 					order += 1
 					local chosen = selected ~= nil and selected.id == place.id
-					local b = button(list, (if place.secret then "✦ " else "") .. place.name, {
+					local b = button(list, (if place.secret then "* " else "") .. place.name, {
 						LayoutOrder = order, Size = UDim2.new(1, -8, 0, 40), TextSize = 14, Font = Enum.Font.Gotham,
 						BackgroundColor3 = if chosen then GOLD else rgb(208, 188, 144), TextColor3 = INK, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 12,
 					})
@@ -598,6 +784,9 @@ end
 for i, floor in MapData.Floors do
 	local b = button(tabs, floor.label, { LayoutOrder = i, Size = UDim2.new(1 / #MapData.Floors, -4, 1, 0), TextSize = if isTouch then 13 else 14, ZIndex = 12 })
 	tabButtons[floor.id] = b
+	local dot = frame(b, { Name = "VoceAqui", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -3, 0, 3), Size = UDim2.fromOffset(10, 10), BackgroundColor3 = GREEN, Visible = false, ZIndex = 13 })
+	make("UICorner", dot, { CornerRadius = UDim.new(1, 0) })
+	make("UIStroke", dot, { Color = PARCHMENT, Thickness = 1.5 })
 	b.Activated:Connect(function()
 		show(floor.id, "player")
 	end)
@@ -620,8 +809,13 @@ local function setOpen(open)
 		local _, floor = projectedHere()
 		playerFloor = floor or "terreo"
 		view = nil
+		startMagic()
 		show(playerFloor, "player")
+		if panel.Visible then
+			burst()
+		end
 	else
+		stopMagic()
 		restoreBackpack()
 	end
 end
@@ -663,10 +857,21 @@ zoomOut.Activated:Connect(function()
 		applyView()
 	end
 end)
-centerButton.Activated:Connect(recenter)
+centerButton.Activated:Connect(function()
+	local _, floor = projectedHere()
+	if floor and not sameMap(currentTab, floor) then
+		playerFloor = floor
+		show(floor, "player")
+	else
+		recenter()
+	end
+end)
+youChip.Activated:Connect(function()
+	show(playerFloor, "player")
+end)
 
 -- Destino marcado -------------------------------------------------------------------------------------
-local goal = button(gui, "", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 94), Size = UDim2.fromOffset(310, 26), TextSize = 13, BackgroundTransparency = 0.2, Visible = false })
+local goal = button(gui, "", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 94), Size = UDim2.fromOffset(380, 26), TextSize = 13, BackgroundTransparency = 0.2, Visible = false })
 goal.Activated:Connect(function()
 	destination = nil
 	goal.Visible = false
@@ -779,10 +984,7 @@ end)
 
 -- Avisos do jogo (descoberta de segredo...) aparecem na faixa de cima enquanto o mapa está aberto
 local noticeToken = 0
-Remotes.Notify.OnClientEvent:Connect(function(message)
-	if not panel.Visible then
-		return
-	end
+local function showNotice(message)
 	noticeToken += 1
 	local token = noticeToken
 	notice.Text = message
@@ -792,6 +994,12 @@ Remotes.Notify.OnClientEvent:Connect(function(message)
 			notice.Visible = false
 		end
 	end)
+end
+
+Remotes.Notify.OnClientEvent:Connect(function(message)
+	if panel.Visible then
+		showNotice(message)
+	end
 end)
 
 Remotes.MapChanged.OnClientEvent:Connect(function()
@@ -828,6 +1036,15 @@ while true do
 	local p = projectedHere()
 	if p then
 		if panel.Visible then
+			local _, floor = projectedHere()
+			if floor and floor ~= playerFloor then
+				playerFloor = floor
+				showNotice("Você agora está: " .. floorLabel(floor))
+				task.spawn(function()
+					show(floor, "player")
+					burst()
+				end)
+			end
 			placeHere()
 			shortBar()
 		end
@@ -843,7 +1060,7 @@ while true do
 					end
 				end)
 			else
-				goal.Text = string.format("★ %s · %s · %d passos  ✕", destination.name, floorLabel(destination.floor), flat)
+				goal.Text = string.format("★ %s · %s · %d passos (toque para limpar)", destination.name, floorLabel(destination.floor), flat)
 			end
 		end
 	end

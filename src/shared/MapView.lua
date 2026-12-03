@@ -89,7 +89,7 @@ function MapView.pickLabels(items, view, vw, vh)
 		local sx, sy = MapView.toScreen(view, vw, vh, item.x, item.z)
 		local box
 		if item.below then
-			box = { x0 = sx - item.w / 2, x1 = sx + item.w / 2, y0 = sy + BELOW_GAP, y1 = sy + BELOW_GAP + item.h }
+			box = { x0 = sx - item.w / 2, x1 = sx + item.w / 2, y0 = sy + (item.gap or BELOW_GAP), y1 = sy + (item.gap or BELOW_GAP) + item.h }
 		else
 			box = { x0 = sx + 8, x1 = sx + 8 + item.w, y0 = sy - item.h / 2, y1 = sy + item.h / 2 }
 		end
