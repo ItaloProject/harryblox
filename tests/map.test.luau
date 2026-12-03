@@ -120,4 +120,77 @@ assert((count.parede or 0) > 20 and (count.vazio or 0) >= 1, "faltam construçõ
 assert(#outdoors.circles >= 1 and #outdoors.lines >= 6, "faltam o lago ou os caminhos")
 assert(#outdoors.rects <= 800, "mundo com traços demais: " .. #outdoors.rects)
 
+
+-- Tipos de lugar ------------------------------------------------------------
+for _, place in MapData.Places do
+	assert(MapData.kind(place.kind), place.name .. ": tipo desconhecido " .. tostring(place.kind))
+	assert(place.priority and place.priority >= 1 and place.priority <= 3, place.name .. ": sem prioridade de nome")
+	assert((place.kind == "ordem") == (place.order ~= nil), place.name .. ": só as torres têm Ordem")
+	assert((place.kind == "secreto") == (place.secret ~= nil), place.name .. ": segredo e tipo não combinam")
+	assert((place.kind == "mundo") == (place.floor == "mundo"), place.name .. ": tipo do mundo errado")
+end
+
+-- Salas coloridas -----------------------------------------------------------
+local everything = { gruta = true, tunel = true, lago = true }
+local function roomAt(drawing, x, z)
+	for _, r in drawing.rooms do
+		if x >= r.x0 and x <= r.x1 and z >= r.z0 and z <= r.z1 then
+			return r
+		end
+	end
+	return nil
+end
+for _, id in { "terreo", "primeiro", "segundo", "subsolo" } do
+	local drawing = MapDraw.build(id, world, everything)
+	assert(#drawing.rooms >= 3 and #drawing.rooms <= 300, id .. ": quantidade de salas fora do esperado: " .. #drawing.rooms)
+	local b = drawing.bounds
+	for _, r in drawing.rooms do
+		assert(r.x1 > r.x0 and r.z1 > r.z0, id .. ": sala vazia")
+		assert(r.x0 >= b.minX - 0.01 and r.x1 <= b.maxX + 0.01 and r.z0 >= b.minZ - 0.01 and r.z1 <= b.maxZ + 0.01, id .. ": sala fora da planta")
+		assert(MapData.kind(r.k), id .. ": sala de tipo desconhecido " .. tostring(r.k))
+	end
+	for _, place in MapData.visiblePlaces(everything) do
+		if place.floor == id then
+			local room = roomAt(drawing, place.x, place.z)
+			assert(room, place.name .. ": o destino não caiu numa sala")
+			assert(room.k == place.kind, place.name .. ": sala do tipo " .. room.k .. ", esperado " .. place.kind)
+			assert(room.order == place.order, place.name .. ": Ordem da sala errada")
+		end
+	end
+end
+-- salas se sobrepõem? cada ponto pertence a uma só (as células de uma região não se repetem)
+for _, id in { "terreo", "subsolo" } do
+	local rooms = MapDraw.build(id, world, everything).rooms
+	for i = 1, #rooms do
+		for j = i + 1, #rooms do
+			local a, c = rooms[i], rooms[j]
+			assert(a.x1 <= c.x0 + 0.01 or c.x1 <= a.x0 + 0.01 or a.z1 <= c.z0 + 0.01 or c.z1 <= a.z0 + 0.01, id .. ": salas sobrepostas")
+		end
+	end
+end
+-- a Ordem de cada torre é a cor da própria torre
+for _, place in MapData.Places do
+	if place.kind == "ordem" then
+		assert(string.find(place.name, place.order, 1, true), place.name .. ": Ordem diferente do nome")
+	end
+end
+
+-- Nenhuma sala entrega um segredo ainda não descoberto
+for _, found in { {}, { tunel = true }, { gruta = true }, { lago = true } } do
+	local drawing = MapDraw.build("subsolo", world, found)
+	for _, r in drawing.rooms do
+		for _, point in { { r.x0 + 2, r.z0 + 2 }, { r.x1 - 2, r.z1 - 2 }, { (r.x0 + r.x1) / 2, (r.z0 + r.z1) / 2 } } do
+			local secret = MapData.secretAt(point[1], -18.4, point[2])
+			assert(secret == nil or found[secret], "sala dentro de segredo não descoberto: " .. tostring(secret))
+		end
+	end
+end
+local hiddenRooms = MapDraw.build("subsolo", world, {})
+assert(roomAt(hiddenRooms, 0, 60) == nil or roomAt(hiddenRooms, 0, 60).k ~= "secreto", "o túnel aparece como sala sem ser descoberto")
+assert(roomAt(hiddenRooms, 91, -70) and roomAt(hiddenRooms, 91, -70).k == "servico", "o laboratório de poções perdeu a sala")
+local shownRooms = MapDraw.build("subsolo", world, { tunel = true })
+assert(roomAt(shownRooms, 0, 60) and roomAt(shownRooms, 0, 60).k == "secreto", "o túnel descoberto deveria ser sala")
+assert(roomAt(shownRooms, 48, -95).k == "circulacao", "o vestíbulo não deve virar parte do túnel")
+assert(#MapDraw.build("mundo", world, everything).rooms == 0, "o mundo não tem salas nesta etapa")
+
 print("map: OK (" .. #MapData.Places .. " destinos)")

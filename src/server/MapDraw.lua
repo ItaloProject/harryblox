@@ -12,6 +12,9 @@ local function isWall(name)
 	return starts(name, "Parede") or starts(name, "Muralha") or starts(name, "Muro") or name == "Casa" or name == "Grade"
 end
 
+local CELL = 2 -- lado da grade usada para achar as salas
+local MAX_SHARE = 0.25 -- sala maior que isso da planta é vazamento: fica sem cor
+
 local function clip(bounds, rect)
 	rect.x0, rect.x1 = math.max(rect.x0, bounds.minX), math.min(rect.x1, bounds.maxX)
 	rect.z0, rect.z1 = math.max(rect.z0, bounds.minZ), math.min(rect.z1, bounds.maxZ)
@@ -26,6 +29,146 @@ return function(MapData)
 			end
 		end
 		return nil
+	end
+
+	-- Acha as salas: a grade do andar é pintada com paredes e portas, e cada região
+	-- fechada que guarda um destino vira um ou mais retângulos do tipo do destino
+	local function roomsOf(id, bounds, rects, found)
+		local cols = math.ceil((bounds.maxX - bounds.minX) / CELL)
+		local rows = math.ceil((bounds.maxZ - bounds.minZ) / CELL)
+		local blocked = {}
+		for _, r in rects do
+			if r.k == "parede" or r.k == "porta" then
+				local i0 = math.max(math.floor((r.x0 - bounds.minX) / CELL), 0)
+				local i1 = math.min(math.ceil((r.x1 - bounds.minX) / CELL) - 1, cols - 1)
+				local j0 = math.max(math.floor((r.z0 - bounds.minZ) / CELL), 0)
+				local j1 = math.min(math.ceil((r.z1 - bounds.minZ) / CELL) - 1, rows - 1)
+				for j = j0, j1 do
+					for i = i0, i1 do
+						blocked[j * cols + i] = true
+					end
+				end
+			end
+		end
+
+		-- a região não atravessa a borda de um segredo (o túnel é outra sala, mesmo
+		-- depois de achado e sem parede entre ele e o vestíbulo)
+		local base = floorInfo(id).feet
+		local zone = {}
+		if base < 0 then
+			for j = 0, rows - 1 do
+				for i = 0, cols - 1 do
+					zone[j * cols + i] = MapData.secretAt(bounds.minX + (i + 0.5) * CELL, base + 3, bounds.minZ + (j + 0.5) * CELL) or false
+				end
+			end
+		end
+
+		-- cada célula livre recebe o número da sua região
+		local region, sizes, count = {}, {}, 0
+		for start = 0, cols * rows - 1 do
+			if not blocked[start] and not region[start] then
+				count += 1
+				local size, queue, head = 0, { start }, 1
+				region[start] = count
+				while head <= #queue do
+					local cell = queue[head]
+					head += 1
+					size += 1
+					local i, j = cell % cols, cell // cols
+					for _, n in { i > 0 and cell - 1 or -1, i < cols - 1 and cell + 1 or -1, j > 0 and cell - cols or -1, j < rows - 1 and cell + cols or -1 } do
+						if n >= 0 and not blocked[n] and not region[n] and zone[n] == zone[cell] then
+							region[n] = count
+							table.insert(queue, n)
+						end
+					end
+				end
+				sizes[count] = size
+			end
+		end
+
+		-- o tipo de cada região vem dos destinos que estão nela
+		local owner = {}
+		for _, place in MapData.visiblePlaces(found) do
+			if place.floor == id then
+				local pi = math.floor((place.x - bounds.minX) / CELL)
+				local pj = math.floor((place.z - bounds.minZ) / CELL)
+				local at
+				for radius = 0, 3 do
+					for dj = -radius, radius do
+						for di = -radius, radius do
+							local i, j = pi + di, pj + dj
+							if not at and i >= 0 and i < cols and j >= 0 and j < rows and region[j * cols + i] then
+								at = region[j * cols + i]
+							end
+						end
+					end
+				end
+				if at then
+					local mine = owner[at]
+					if not mine then
+						owner[at] = { kind = place.kind, order = place.order }
+					elseif mine.kind ~= place.kind and place.kind ~= "circulacao" then
+						if mine.kind == "circulacao" then
+							owner[at] = { kind = place.kind, order = place.order }
+						else
+							mine.mixed = true
+						end
+					end
+				end
+			end
+		end
+
+		local limit = cols * rows * MAX_SHARE
+		local rooms = {}
+		for number, mine in owner do
+			if not mine.mixed and sizes[number] <= limit then
+				-- runs de cada linha, fundidos com a linha de cima quando têm o mesmo vão
+				local open = {}
+				local function close(run)
+					table.insert(rooms, {
+						x0 = bounds.minX + run.i0 * CELL, x1 = bounds.minX + (run.i1 + 1) * CELL,
+						z0 = bounds.minZ + run.j0 * CELL, z1 = bounds.minZ + (run.j1 + 1) * CELL,
+						k = mine.kind, order = mine.order,
+					})
+				end
+				for j = 0, rows - 1 do
+					local now = {}
+					local i = 0
+					while i < cols do
+						if region[j * cols + i] == number then
+							local i0 = i
+							while i + 1 < cols and region[j * cols + i + 1] == number do
+								i += 1
+							end
+							local key = i0 .. ":" .. i
+							local run = open[key]
+							if run then
+								run.j1 = j
+								open[key] = nil
+							else
+								run = { i0 = i0, i1 = i, j0 = j, j1 = j }
+							end
+							now[key] = run
+						end
+						i += 1
+					end
+					for _, run in open do
+						close(run)
+					end
+					open = now
+				end
+				for _, run in open do
+					close(run)
+				end
+			end
+		end
+		table.sort(rooms, function(a, b)
+			if a.z0 ~= b.z0 then
+				return a.z0 < b.z0
+			end
+			return a.x0 < b.x0
+		end)
+		return rooms
 	end
 
 	local function outdoors(world)
@@ -54,7 +197,7 @@ return function(MapData)
 		for _, path in world.paths do
 			table.insert(lines, { x0 = path[1][1], z0 = path[1][2], x1 = path[2][1], z1 = path[2][2] })
 		end
-		return { bounds = table.clone(WORLD), rects = rects, circles = circles, lines = lines }
+		return { bounds = table.clone(WORLD), rects = rects, circles = circles, lines = lines, rooms = {} }
 	end
 
 	local function build(id, world, found)
@@ -127,7 +270,7 @@ return function(MapData)
 			end
 			rects = kept
 		end
-		return { bounds = bounds, rects = rects, circles = {}, lines = {} }
+		return { bounds = bounds, rects = rects, circles = {}, lines = {}, rooms = roomsOf(id, bounds, rects, found) }
 	end
 
 	return { build = build }
