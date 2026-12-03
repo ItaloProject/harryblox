@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
+local FireKit = require(script.Parent:WaitForChild("FireKit"))
 
 local BASE_WALK_SPEED = 16
 local DRINK_COOLDOWN = 8
@@ -101,11 +102,24 @@ local function dress(cauldron, position)
 		piece("Pe", Vector3.new(0.35, 1, 0.35), CFrame.new(around * 1 + Vector3.new(0, 0.5, 0)), IRON, Enum.Material.Metal)
 		local log = CFrame.new(0, 0.2, 0) * CFrame.Angles(0, angle, 0)
 		piece("Lenha", Vector3.new(3.4, 0.35, 0.35), log, Color3.fromRGB(80, 50, 30), Enum.Material.Wood)
-		ball("Fogo", 0.7, around * 0.55 + Vector3.new(0, 0.45, 0), Color3.fromRGB(255, 130, 40), Enum.Material.Neon)
 	end
 	for _, bubble in { { -0.5, 3.35, 0.2, 0.45 }, { 0.45, 3.7, -0.3, 0.35 }, { 0.1, 4.25, 0.35, 0.25 } } do
 		ball("Bolha", bubble[4], Vector3.new(bubble[1], bubble[2], bubble[3]), BREW, Enum.Material.Neon)
 	end
+
+	FireKit.small(cauldron, position + Vector3.new(0, 0.45, 0))
+
+	-- vapor colorido saindo da poção
+	local steam = Instance.new("ParticleEmitter")
+	steam.Texture = "rbxasset://textures/particles/smoke_main.dds"
+	steam.Color = ColorSequence.new(BREW)
+	steam.Size = NumberSequence.new(0.6, 1.8)
+	steam.Transparency = NumberSequence.new(0.6, 1)
+	steam.Lifetime = NumberRange.new(1.4, 2.2)
+	steam.Speed = NumberRange.new(0.8, 1.4)
+	steam.Rate = 6
+	steam.LightEmission = 0.5
+	steam.Parent = cauldron:FindFirstChild("Pocao")
 
 	local light = Instance.new("PointLight")
 	light.Color = BREW

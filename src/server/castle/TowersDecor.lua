@@ -5,6 +5,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local Orders = require(Shared:WaitForChild("Orders"))
 local Kit = require(script.Parent.Parent:WaitForChild("BuildKit"))
+local FireKit = require(script.Parent.Parent:WaitForChild("FireKit"))
 local Props = require(script.Parent:WaitForChild("Props"))
 local Towers = require(script.Parent:WaitForChild("Towers"))
 
@@ -115,11 +116,7 @@ local function commonRoom(parent, spec, levels, color)
 	b("Tapete", 139, 163, floor, floor + 0.12, z0 + 5, z0 + 28, color:Lerp(Color3.new(0, 0, 0), 0.22), FABRIC)
 	-- Lareira acesa, com o estandarte da Ordem acima
 	b("Fornalha", 146, 152, floor + 0.5, floor + 5, z0 + 3, z0 + 3.2, Color3.fromRGB(25, 20, 18), SLATE)
-	for _ = 1, 9 do
-		local spot = Vector3.new(side * random:NextNumber(146.8, 151.2), floor + random:NextNumber(0.9, 2.8), z0 + 3.4)
-		Kit.decor(Kit.ball(parent, "Chama", spot, random:NextNumber(0.5, 1.4), Color3.fromHSV(random:NextNumber(0.03, 0.12), 0.85, 1), NEON))
-	end
-	Kit.lamp(parent, Vector3.new(side * 149, floor + 3, z0 + 5), FIRE, 26, 1.4)
+	FireKit.hearth(parent, math.min(side * 146.8, side * 151.2), math.max(side * 146.8, side * 151.2), floor + 0.5, z0 + 3.3, z0 + 4.3, Vector3.new(side * 149, floor + 3, z0 + 5))
 	local banner = b("Estandarte", 143, 155, floor + 10, floor + 19, z0, z0 + 0.3, color, FABRIC)
 	Kit.sign(banner, Enum.NormalId.Back, "Ordem " .. (if order.name == "Maré" or order.name == "Brasa" then "da " else "do ") .. order.name)
 	-- Almofadas, livros e velas

@@ -4,6 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local Kit = require(script.Parent.Parent:WaitForChild("BuildKit"))
+local FireKit = require(script.Parent.Parent:WaitForChild("FireKit"))
 local Props = require(script.Parent:WaitForChild("Props"))
 local Cellar = require(script.Parent:WaitForChild("Cellar"))
 
@@ -41,12 +42,8 @@ local function lantern(parent, x, y, z, color, range)
 	Kit.decor(Kit.ball(parent, "Lanterna", Vector3.new(x, y + 2.4, z), 1.5, color or LAMP, NEON))
 end
 
-local function flames(parent, minX, maxX, floor, minZ, maxZ, count)
-	for _ = 1, count do
-		local position = Vector3.new(random:NextNumber(minX, maxX), floor + random:NextNumber(0.6, 2.6), random:NextNumber(minZ, maxZ))
-		Kit.decor(Kit.ball(parent, "Chama", position, random:NextNumber(0.5, 1.6), Color3.fromHSV(random:NextNumber(0.03, 0.12), 0.85, 1), NEON))
-	end
-	Kit.lamp(parent, Vector3.new((minX + maxX) / 2, floor + 3, (minZ + maxZ) / 2 + 1.5), FIRE, 28, 1.5)
+local function flames(parent, minX, maxX, floor, minZ, maxZ)
+	FireKit.hearth(parent, minX, maxX, floor, minZ, maxZ, Vector3.new((minX + maxX) / 2, floor + 3, (minZ + maxZ) / 2 + 1.5))
 end
 
 local function plant(parent, position, size)
@@ -90,7 +87,7 @@ local function kitchen(parent, floor)
 		box(parent, "Corrente", x - 0.1, x + 0.1, floor + 15.6, floor + 20.5, -178, -177.8, IRON, METAL)
 	end
 	box(parent, "Fornalha", 73, 97, floor + 0.5, floor + 5, -209.2, -208.9, Color3.fromRGB(25, 20, 18), SLATE)
-	flames(parent, 75, 95, floor, -208.6, -208.2, 14)
+	flames(parent, 75, 95, floor, -208.6, -208.2)
 	box(parent, "Chamine", 76, 94, floor + 9, floor + 20.5, -215, -211, Color3.fromRGB(120, 110, 105), Enum.Material.Brick)
 	for _, x in { 79, 91 } do
 		Kit.decor(Kit.column(parent, "Panela", Vector3.new(x, floor + 9, -210), 1.6, 2.2, IRON, METAL))
@@ -211,7 +208,7 @@ local function lounge(parent, floor)
 	box(parent, "Assoalho", -176, -96, floor, floor + 0.06, -38, 9, FLOOR_WOOD, PLANKS)
 	box(parent, "Tapete", -170, -100, floor, floor + 0.12, -24, 2, Color3.fromRGB(110, 40, 45), FABRIC)
 	box(parent, "Fornalha", -172, -171.7, floor + 0.5, floor + 5, -14, -6, Color3.fromRGB(25, 20, 18), SLATE)
-	flames(parent, -171.6, -171.2, floor, -12.8, -7.2, 10)
+	flames(parent, -171.6, -171.2, floor, -12.8, -7.2)
 	box(parent, "Encosto", -161, -160, floor + 2, floor + 4.5, -18, -2, Color3.fromRGB(95, 35, 45), FABRIC)
 	for x = -135, -119, 8 do
 		Kit.decor(Kit.column(parent, "Xicara", Vector3.new(x, floor + 3, -9), 0.5, 0.7, WHITE, MARBLE))

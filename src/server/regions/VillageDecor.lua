@@ -1,5 +1,6 @@
 --// Enfeites da Vila do Candeeiro
 local Kit = require(script.Parent.Parent:WaitForChild("BuildKit"))
+local FireKit = require(script.Parent.Parent:WaitForChild("FireKit"))
 local Props = require(script.Parent.Parent:WaitForChild("castle"):WaitForChild("Props"))
 local Village = require(script.Parent:WaitForChild("Village"))
 
@@ -269,10 +270,7 @@ local function inn(parent, floor)
 		ball(parent, "Garrafa", x, floor + 4.4, 573.2, 0.8, Color3.fromHSV(random:NextNumber(), 0.55, 0.7), GLASS)
 	end
 	-- Fogo na lareira, virado para o salão
-	for _ = 1, 22 do
-		ball(parent, "Chama", 29.2, floor + random:NextNumber(0.5, 3), random:NextNumber(558.5, 565.5), random:NextNumber(0.5, 1.4), Color3.fromHSV(random:NextNumber(0.03, 0.12), 0.85, 1), NEON)
-	end
-	Kit.lamp(parent, Vector3.new(26, floor + 4, 562), FIRE, 30, 1.6)
+	FireKit.hearth(parent, 28.4, 29.4, floor, 558.5, 565.5, Vector3.new(26, floor + 4, 562))
 	box(parent, "Consolo", 28.6, 32.5, floor + 8, floor + 8.6, 555.4, 568.6, DARK_WOOD, PLANKS)
 	box(parent, "Tapete", -6, 6, floor, floor + 0.06, 547, 570, Color3.fromRGB(120, 45, 55), FABRIC)
 	lantern(parent, -14, floor + 13, 560, 34)

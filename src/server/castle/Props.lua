@@ -1,4 +1,5 @@
 --// Enfeites usados em várias partes do castelo
+local CollectionService = game:GetService("CollectionService")
 local Kit = require(script.Parent.Parent:WaitForChild("BuildKit"))
 local Geometry = require(script.Parent:WaitForChild("Geometry"))
 local Trim = require(script.Parent.Parent:WaitForChild("Trim"))
@@ -60,7 +61,10 @@ end
 
 function Props.candle(parent, base, flameSize)
 	Kit.decor(Kit.column(parent, "Vela", base, 0.25, 1.4, Props.CANDLE))
-	return Kit.decor(Kit.ball(parent, "Chama", base + Vector3.new(0, 1.7, 0), flameSize or 0.45, Props.GLOW, Enum.Material.Neon))
+	local size = flameSize or 0.45
+	local flame = Kit.decor(Kit.ellipsoid(parent, "Chama", base + Vector3.new(0, 1.75, 0), Vector3.new(size * 0.7, size * 1.5, size * 0.7), Props.GLOW, Enum.Material.Neon))
+	CollectionService:AddTag(flame, "ChamaDeVela")
+	return flame
 end
 
 function Props.chandelier(parent, center, radius, candles, chain)
