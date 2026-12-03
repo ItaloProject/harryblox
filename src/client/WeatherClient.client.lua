@@ -33,10 +33,21 @@ while ReplicatedStorage:GetAttribute("ClimaInicio") == nil do
 	task.wait(0.2)
 end
 
-local atmosphere = Lighting:WaitForChild("Atmosphere")
-local correction = Lighting:WaitForChild("ColorCorrectionEffect")
-local rays = Lighting:WaitForChild("SunRaysEffect")
-local clouds = Workspace.Terrain:WaitForChild("Clouds")
+-- Os efeitos criados por server/Ambience são achados pela classe: o nome padrão
+-- nem sempre é igual a ela (ColorCorrectionEffect se chama "ColorCorrection")
+local function effect(parent, class)
+	local found = parent:FindFirstChildOfClass(class)
+	while not found do
+		task.wait(0.2)
+		found = parent:FindFirstChildOfClass(class)
+	end
+	return found
+end
+
+local atmosphere = effect(Lighting, "Atmosphere")
+local correction = effect(Lighting, "ColorCorrectionEffect")
+local rays = effect(Lighting, "SunRaysEffect")
+local clouds = effect(Workspace.Terrain, "Clouds")
 
 -- Chuva: uma placa invisível que acompanha a câmera --------------------------
 local cloudPlate = Instance.new("Part")

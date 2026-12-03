@@ -52,7 +52,7 @@ local function button(parent, text, properties)
 	return b
 end
 
-local openButton = button(gui, "Mapa", { Position = UDim2.new(0, 10, 0.4, 0), Size = UDim2.fromOffset(66, 40) })
+local openButton = button(gui, "Mapa", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 6), Size = UDim2.fromOffset(66, 36) }) -- canto de cima, à direita
 
 local panel = frame(gui, {
 	AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.48),
