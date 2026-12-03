@@ -8,7 +8,7 @@ Leia junto: [README](../README.md), [plano de testes](PLANO_DE_TESTES.md) e [pla
 
 - Jogo de magia em mundo aberto para o Roblox, com **universo original** (Academia Lumária).
 - **Mundo pronto:** as seis etapas da planta (castelo com subsolo, três andares, quatro torres e Observatório; vila, ponte e desfiladeiro, lago, estufas, bosque e picos).
-- **Acabamento visual pronto:** luz de fim de tarde, molduras e vitrais, cornijas, telhados cônicos, vegetação, medalhão no pátio.
+- **Acabamento visual pronto:** luz de fim de tarde, molduras e vitrais, cornijas, telhados cônicos, vegetação, medalhão no pátio. **Fase 3 feita no código em 03/12/2026** (rampas dos picos sobre pilares, montanhas em camadas, luz neutra nos interiores, campo em manchas, placas do lago afastadas, vão da espiral do Observatório alargado) — falta a conferência visual no Studio.
 - **Jogo ainda simples:** 4 feitiços, 3 livros, 5 caldeirões, 18 inimigos, pontos e salvamento. Não há aulas, missões, compras nem uso para os pontos.
 - **Última medição** (computador, um jogador): cerca de 21.900 peças, 280 luzes, 60 quadros por segundo, nenhum erro no servidor. Celular nunca foi medido.
 
@@ -16,21 +16,9 @@ Prioridade definida até aqui: mundo grande, detalhado e bonito vem antes de aul
 
 ## 2. Como trabalhar no Cursor
 
-### Preparar (uma vez)
+### Git (já configurado em 03/12/2026)
 
-O projeto **não está em Git**. Antes de deixar qualquer assistente mexer, crie o primeiro commit, para poder desfazer:
-
-```powershell
-git init
-```
-
-```powershell
-git add -A
-```
-
-```powershell
-git commit -m "Mundo das seis etapas e acabamento visual"
-```
+O projeto está em Git, com remoto privado em <https://github.com/ItaloProject/harryblox> (branch `master`). Um commit por mudança pronta, com `git push` depois de cada um — assim dá para desfazer.
 
 ### Ferramentas
 
@@ -124,20 +112,20 @@ Se ficar ruim, cortar nesta ordem, medindo a cada passo:
 
 **Pronto quando:** o celular de referência ficar jogável (sugestão: 30 quadros por segundo ou mais nos cinco pontos).
 
-### Fase 3 — Visual que ainda falta
+### Fase 3 — Visual (feito no código em 03/12/2026; falta conferir no Studio)
 
-| Problema | Onde mexer | Ideia |
-|---|---|---|
-| Rampas dos picos parecem um muro grande | `regions/Peaks.lua`, `regions/WildsDecor.lua` | Rochas encostadas nas laterais, vãos ou arcos sob as rampas |
-| Montanhas ao longe lisas e arredondadas | `NatureBuilder.lua` | Cristas pontudas, mais camadas de rocha e neve |
-| Interiores muito alaranjados | lâmpadas nos `*Decor.lua`; `Ambience.lua` | Luz mais neutra nos corredores, quente só em lareiras e velas |
-| Campo ralo em alguns trechos | `Flora.lua` | Manchas agrupadas em vez de pontos espalhados (cuidado com a Fase 2) |
-| Placas do lago muito próximas | `regions/WatersDecor.lua` ("Lago Espelhado"), `castle/CellarDecor.lua` ("Ancoradouro do Lago") | Afastar ou juntar numa placa só |
-| Câmera apertada na escada do Observatório | `castle/Towers.lua` (escada em espiral) | Alargar o vão |
+| # | Problema | Onde mexer | Ideia | Feito em 03/12/2026 |
+|---|---|---|---|---|
+| 1 | Rampas dos picos parecem um muro grande | `regions/Peaks.lua`, `regions/WildsDecor.lua` | Rochas encostadas nas laterais, vãos ou arcos sob as rampas | ✅ Degraus finos (1,4) sobre pilares espaçados com vão entre eles, patamares em laje sobre pilares, contrafortes também no lado norte e pedregulhos dos dois lados. Testes travam degrau maciço e vão entre pilares; a rota a pé aos picos continua passando |
+| 2 | Montanhas ao longe lisas e arredondadas | `NatureBuilder.lua` | Cristas pontudas, mais camadas de rocha e neve | ✅ Camadas (base, ombro, corpo estreito, neve e pico em bloco escalonado) e um anel mais perto (820–900 studs), sem invadir floresta nem trilhas. Só terreno, sem peças novas — mas as chamadas de terreno subiram (144 → ~504): observar o tempo de inicialização no Studio |
+| 3 | Interiores muito alaranjados | lâmpadas nos `*Decor.lua`; `Ambience.lua` | Luz mais neutra nos corredores, quente só em lareiras e velas | ✅ Nova cor `Props.LAMP` neutra só nas lanternas de corredores/salas (`UpperDecor`, `GroundsDecor`, `Decor`, dormitórios em `TowersDecor`); velas, lustres e lareiras continuam quentes. Tint global um pouco menos laranja. Quantidade de luzes não mudou (só a cor) |
+| 4 | Campo ralo em alguns trechos | `Flora.lua` | Manchas agrupadas em vez de pontos espalhados (cuidado com a Fase 2) | ✅ Nova `Scatter.clusterSpots` (Luau puro, com teste): mesmos totais de arbustos/flores, mas em manchas. Pedras seguem espalhadas |
+| 5 | Placas do lago muito próximas | `regions/WatersDecor.lua` ("Lago Espelhado"), `castle/CellarDecor.lua` ("Ancoradouro do Lago") | Afastar ou juntar numa placa só | ✅ Afastadas: "Lago Espelhado" foi para a ponta sul do píer principal (~95 studs da "Ancoradouro", antes 33). A "Ancoradouro" ficou na saída da passagem |
+| 6 | Câmera apertada na escada do Observatório | `castle/Towers.lua` (escada em espiral) | Alargar o vão | ✅ Pilar central de 12 → 8 studs em x e lances oeste/leste de 7 → 9 studs. Norte/sul ficaram em 7 para manter corrida de 12 e degrau com 1,2 de profundidade (alargar tudo deixava o degrau com 0,8 e a cabeça batendo na laje do terraço). Teste trava o vão largo; a rota Salão → terraço continua passando |
 
-Experimento opcional: no modo de edição do Studio, trocar `Lighting.LightingStyle` para **Realistic**. Dá sombras melhores, pode pesar no celular, e fica salvo só no lugar.
+Experimento opcional (não feito): no modo de edição do Studio, trocar `Lighting.LightingStyle` para **Realistic**. Dá sombras melhores, pode pesar no celular, e fica salvo só no lugar.
 
-**Pronto quando:** fotos do mesmo ângulo antes e depois mostrarem a melhora (as atuais estão em `docs/imagens/visual-*.jpg`).
+**Pronto quando:** fotos do mesmo ângulo antes e depois mostrarem a melhora (as atuais estão em `docs/imagens/visual-*.jpg`) — falta a conferência no Studio (Fase 1) e as fotos.
 
 ### Fase 4 — Dar uso ao mundo: aulas e missões
 
