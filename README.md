@@ -12,7 +12,7 @@ Jogo de magia em mundo aberto para o Roblox, com um universo original (sem marca
 - **Portas e assentos**: o portão e as passagens comuns abrem sozinhos; Direção, Troféus, Sala dos Professores, Enfermaria, Torres das Ordens e lojas pedem **Abrir**; a Sala Trancada continua fechada. Cadeiras, bancos, sofás, poltronas e camas têm o aviso **Sentar** (pular levanta). Conferido pelos testes; falta ver no jogo.
 - **Fogo** (etapa 1 dos gráficos): lareiras e fogareiros dos caldeirões com labaredas, fumaça, fagulhas, toras e luz que tremula; velas próximas ganham chama viva; no celular, metade das partículas. Som ainda sem áudio escolhido (`src/shared/Effects.lua`). Falta ver no jogo.
 - **Dias e clima** (parte 1): dia de 24 minutos com amanhecer, dia, entardecer e noite; seis tipos de dia misturados (sol forte, limpo, nublado, pancadas, chuva o dia todo e tempestade com relâmpagos); chuva só ao ar livre e aviso "Dia N · tempo". Regiões (neblina, neve) ficam para a parte 2. Falta ver no jogo.
-- **Mapa do Aprendiz** (parte 1): botão **Mapa** ou tecla **M**; pergaminho na mão, plantas do subsolo aos andares e do mundo, lista de destinos e marcador com distância. O túnel, a gruta e a passagem do lago só aparecem depois de descobertos, e isso é salvo. A luz-guia e os gestos de magia ficam para a parte 2. Falta ver no jogo.
+- **Mapa do Aprendiz** (parte 1, tela nova): botão **Mapa** (canto de cima, à direita) ou tecla **M**; pergaminho na mão e painel quase em tela cheia, com a planta centrada no jogador, zoom (pinça, roda do mouse, botões + e −) e arrasto, nomes dos lugares sobre a planta e salas coloridas por tipo (aulas, Ordens, serviço, gabinetes, passagens, segredos). Abas do subsolo aos andares e do mundo; lista de destinos numa gaveta recolhida (botão **Destinos**); avisos do jogo (como a descoberta de um segredo) aparecem na faixa de cima. Com o mapa aberto a mochila some e o jogador fica parado. O túnel, a gruta e a passagem do lago só aparecem depois de descobertos, e isso é salvo. Rotas, luz-guia e gestos de magia ficam para a parte 2. Falta ver no jogo (celular).
 - **Professores**: Aurélia Venn (Feitiços), Iara Monteluz (Runas), Otávio Pena (Biblioteca), Diretora Celeste Âmbar (Direção), Mestre Caio Ferraz (Duelos), Dalva Rocha (Enfermaria), Bento Corvalho (Poções) e Teodoro Sarça (Ervas e Criaturas, nas estufas) respondem com falas ao segurar E. As salas novas ainda não têm aulas, duelos nem cura: são lugares para explorar.
 - **Mundo aberto**, tudo alcançável a pé, sem pular (o cenário é o mesmo em todas as partidas):
   - ao sul, a **Ponte Velha** sobre um desfiladeiro (com escada para quem cai) e a **Vila do Candeeiro**: praça, quatro lojas e a estalagem onde se entra, e casas fechadas;
@@ -68,6 +68,11 @@ src/server/regions/          Gorge, Village, Lakeside, Gardens, Woods, Peaks (pl
 src/server/RegionBuilder.lua Monta as regiões a partir da planta
 src/server/TeacherService.lua Figuras dos professores e conversas
 src/shared/Teachers.lua      Nomes, cores e falas dos professores
+src/shared/MapData.lua      Andares, destinos (com tipo) e segredos do mapa
+src/shared/MapView.lua      Zoom, arrasto e escolha dos nomes da planta (Luau puro)
+src/server/MapDraw.lua      Desenha as plantas e acha as salas coloridas
+src/server/MapService.lua   Entrega as plantas (em cache), segredos achados e pergaminho
+src/client/MapClient.client.lua Tela do mapa
 tests/                       Testes da planta (bash tests/run.sh)
 src/server/NatureBuilder.lua Terreno, caminhos, ruínas e floresta
 src/server/Ambience.lua     Luz, céu, nuvens, água e cores do terreno
@@ -89,7 +94,7 @@ src/client/SpellClient.client.lua Entrada do jogador e HUD
 
 ## Testes da planta
 
-`bash tests/run.sh` confere, fora do Studio, que os caminhos até o Salão Principal, o 2º andar, a biblioteca, as salas de aula, os anexos, as quatro torres, o terraço do Observatório, o subsolo, a passagem secreta e as seis regiões (ida e volta da ponte e dos picos, e a saída do fundo do desfiladeiro) podem ser feitos sem pular, que a sala trancada não abre, que galerias, mezanino, passarelas, terraço, vãos de escada e o poço da saída têm guarda-corpo, que as salas novas estão fechadas (sem buraco nas paredes nem no teto), que o terreno retirado ou colocado em volta da passagem e dos picos deixa folga, que caminhos não tapam o desfiladeiro, que nada das regiões invade o castelo e que cada professor tem um lugar livre. Confere também os acabamentos (molduras que não tapam o vidro nem as portas, telhados cônicos sem frestas, assentos virados para o lado certo) e que a vegetação não nasce em caminhos nem em construções; cores e luz só se conferem olhando no Studio. Usa o `luau.exe` em `~/tools/luau/` (ou defina `LUAU`).
+`bash tests/run.sh` confere (inclusive o mapa: destinos com chão, salas coloridas por andar sem entregar segredos, zoom e arrasto da planta), fora do Studio, que os caminhos até o Salão Principal, o 2º andar, a biblioteca, as salas de aula, os anexos, as quatro torres, o terraço do Observatório, o subsolo, a passagem secreta e as seis regiões (ida e volta da ponte e dos picos, e a saída do fundo do desfiladeiro) podem ser feitos sem pular, que a sala trancada não abre, que galerias, mezanino, passarelas, terraço, vãos de escada e o poço da saída têm guarda-corpo, que as salas novas estão fechadas (sem buraco nas paredes nem no teto), que o terreno retirado ou colocado em volta da passagem e dos picos deixa folga, que caminhos não tapam o desfiladeiro, que nada das regiões invade o castelo e que cada professor tem um lugar livre. Confere também os acabamentos (molduras que não tapam o vidro nem as portas, telhados cônicos sem frestas, assentos virados para o lado certo) e que a vegetação não nasce em caminhos nem em construções; cores e luz só se conferem olhando no Studio. Usa o `luau.exe` em `~/tools/luau/` (ou defina `LUAU`).
 
 ## Limitações conhecidas
 
