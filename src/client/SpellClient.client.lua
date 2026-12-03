@@ -41,13 +41,14 @@ local function createLabel(name, position, size)
 	return label
 end
 
-local spellLabel = createLabel("Spell", UDim2.new(0.5, -150, 1, -90), UDim2.fromOffset(300, 32))
+-- Tudo fica acima da mochila do Roblox, que ocupa a faixa de baixo da tela
+local spellLabel = createLabel("Spell", UDim2.new(0.5, -150, 1, -130), UDim2.fromOffset(300, 32))
 local notifyLabel = createLabel("Notify", UDim2.new(0.5, -200, 0, 20), UDim2.fromOffset(400, 32))
 notifyLabel.Visible = false -- só aparece quando há uma mensagem
 
 local manaBack = Instance.new("Frame")
 manaBack.Name = "ManaBack"
-manaBack.Position = UDim2.new(0.5, -150, 1, -50)
+manaBack.Position = UDim2.new(0.5, -150, 1, -92)
 manaBack.Size = UDim2.fromOffset(300, 14)
 manaBack.BackgroundColor3 = Color3.fromRGB(30, 30, 40)
 manaBack.BorderSizePixel = 0
@@ -60,10 +61,43 @@ manaFill.BackgroundColor3 = Color3.fromRGB(70, 140, 255)
 manaFill.BorderSizePixel = 0
 manaFill.Parent = manaBack
 
-local function refreshHUD()
+-- Em telas de toque não há teclas 1 a 4: um botão por feitiço no lugar do rótulo
+local spellButtons = {}
+local refreshHUD
+
+if UserInputService.TouchEnabled then
+	spellLabel.Visible = false
+	local manaOffset = -120 -- no celular o botão de pulo cobria a ponta da barra
+	manaBack.Position = UDim2.new(0.5, -150, 1, manaOffset)
+	local width = 300 / #spellOrder
+	for index, spellName in spellOrder do
+		local button = Instance.new("TextButton")
+		button.Name = "Spell_" .. spellName
+		button.Position = UDim2.new(0.5, -150 + (index - 1) * width, 1, manaOffset - 50)
+		button.Size = UDim2.fromOffset(width - 4, 44)
+		button.BackgroundTransparency = 0.2
+		button.Font = Enum.Font.GothamBold
+		button.TextSize = 15
+		button.Text = spellName
+		button.Parent = gui
+		button.Activated:Connect(function()
+			selectedIndex = index
+			refreshHUD()
+		end)
+		spellButtons[index] = button
+	end
+end
+
+function refreshHUD()
 	local spellName = spellOrder[selectedIndex]
 	local known = player:GetAttribute("Learned_" .. spellName) and "" or " (não aprendido)"
 	spellLabel.Text = string.format("%d - %s%s", selectedIndex, spellName, known)
+
+	for index, button in spellButtons do
+		local learned = player:GetAttribute("Learned_" .. spellOrder[index])
+		button.BackgroundColor3 = if index == selectedIndex then Color3.fromRGB(120, 90, 30) else Color3.fromRGB(20, 20, 30)
+		button.TextColor3 = if learned then Color3.new(1, 1, 1) else Color3.fromRGB(140, 140, 150)
+	end
 
 	local maxMana = player:GetAttribute("MaxMana") or Config.MaxMana
 	local mana = player:GetAttribute("Mana") or maxMana
@@ -86,7 +120,7 @@ end
 -- Conversas ---------------------------------------------------------------
 
 -- Caixa com a fala de quem ensina; quebra linhas e cabe em telas estreitas
-local dialogueBox = createLabel("Dialogue", UDim2.new(0.5, 0, 1, -104), UDim2.new(0.9, 0, 0, 96))
+local dialogueBox = createLabel("Dialogue", UDim2.new(0.5, 0, 1, -178), UDim2.new(0.9, 0, 0, 96))
 dialogueBox.AnchorPoint = Vector2.new(0.5, 1)
 dialogueBox.TextWrapped = true
 dialogueBox.RichText = true
@@ -124,6 +158,36 @@ local function hasWandEquipped()
 	return tool ~= nil and tool.Name == "Varinha"
 end
 
+local function castAt(target)
+	local spellName = spellOrder[selectedIndex]
+	if not player:GetAttribute("Learned_" .. spellName) then
+		notify("Você ainda não aprendeu " .. spellName)
+		return
+	end
+	-- O servidor valida cooldown, mana e alcance; o cliente só envia o pedido
+	Remotes.CastSpell:FireServer(spellName, target)
+end
+
+-- Toque no cenário (não vale arrastar a câmera nem tocar nos botões)
+-- Tocar na mochila para pegar a varinha também chega como toque no cenário,
+-- então a faixa de baixo da tela não lança feitiço
+local BACKPACK_STRIP = 90
+
+UserInputService.TouchTapInWorld:Connect(function(position, gameProcessed)
+	if gameProcessed or not hasWandEquipped() then
+		return
+	end
+	if position.Y > workspace.CurrentCamera.ViewportSize.Y - BACKPACK_STRIP then
+		return
+	end
+	local ray = workspace.CurrentCamera:ViewportPointToRay(position.X, position.Y)
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = { player.Character }
+	local hit = workspace:Raycast(ray.Origin, ray.Direction * 500, params)
+	castAt(if hit then hit.Position else ray.Origin + ray.Direction * 500)
+end)
+
 UserInputService.InputBegan:Connect(function(input, gameProcessed)
 	if gameProcessed then
 		return
@@ -137,13 +201,7 @@ UserInputService.InputBegan:Connect(function(input, gameProcessed)
 	end
 
 	if input.UserInputType == Enum.UserInputType.MouseButton1 and hasWandEquipped() then
-		local spellName = spellOrder[selectedIndex]
-		if not player:GetAttribute("Learned_" .. spellName) then
-			notify("Você ainda não aprendeu " .. spellName)
-			return
-		end
-		-- O servidor valida cooldown, mana e alcance; o cliente só envia o pedido
-		Remotes.CastSpell:FireServer(spellName, mouse.Hit.Position)
+		castAt(mouse.Hit.Position)
 	end
 end)
 
