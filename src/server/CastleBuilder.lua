@@ -19,6 +19,7 @@ local Cellar = require(castleFolder:WaitForChild("Cellar"))
 local CellarDecor = require(castleFolder:WaitForChild("CellarDecor"))
 local Kit = require(script.Parent:WaitForChild("BuildKit"))
 local Trim = require(script.Parent:WaitForChild("Trim"))
+local Seats = require(script.Parent:WaitForChild("Seats"))
 
 local CastleBuilder = {}
 
@@ -162,6 +163,8 @@ function CastleBuilder.Build(folder)
 		ignisBook = vector(plan.anchors.ignisBook),
 		cauldrons = cauldrons,
 		teachers = teachers,
+		doors = plan.doors,
+		seats = Seats.list(plan.pieces, Layout.greatHallChairs()),
 	}
 end
 

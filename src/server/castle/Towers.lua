@@ -35,7 +35,7 @@ local function tower(ctx, spec)
 	end
 
 	-- Paredes, com porta no térreo e outra no 2º andar (para a passarela)
-	local door = { ctx.door(spec.door) }
+	local door = { ctx.door(spec.door, nil, "ask", "Torre da Ordem") }
 	wall("ParedeTorre", "wall", "z", zMin, zMax, side * 135, 2, GROUND, SECOND, door)
 	wall("ParedeTorre", "wall", "z", zMin, zMax, side * 135, 2, SECOND, TOP, door)
 	wall("ParedeTorre", "wall", "z", zMin, zMax, side * 179, 2, GROUND, TOP)

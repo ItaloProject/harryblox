@@ -55,11 +55,11 @@ local function rooms(ctx)
 	w("z", -128, -74, 13)
 	w("x", 12, 56, -127)
 	w("x", 12, 56, -75, { { center = 48, width = 10, height = Cellar.PassageTop - FLOOR } }) -- passagem secreta
-	w("z", -128, -40, 57, { door(-114) }) -- também fecha o laboratório a oeste
+	w("z", -128, -40, 57, { door(-114, nil, "auto") }) -- também fecha o laboratório a oeste
 
 	-- Corredor
-	w("x", 58, 154, -123, { door(105), door(131, 14) })
-	w("x", 58, 172, -105, { door(90), door(139) })
+	w("x", 58, 154, -123, { door(105, nil, "locked", "Sala Trancada"), door(131, 14) })
+	w("x", 58, 172, -105, { door(90, nil, "auto"), door(139, nil, "auto") })
 	w("z", -124, -106, 153)
 
 	-- Laboratório e depósito

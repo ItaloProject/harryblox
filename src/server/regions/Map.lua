@@ -9,6 +9,7 @@ Map.PathDepth = 4
 function Map.build(G, areas)
 	local plan = {
 		pieces = {},
+		doors = {},
 		terrain = {}, -- operações aplicadas na ordem
 		paths = {}, -- trechos { { x, z }, { x, z } } pavimentados
 		pathDepth = Map.PathDepth,
@@ -34,10 +35,14 @@ function Map.build(G, areas)
 		add = add,
 		addAll = addAll,
 		wall = function(name, style, axis, from, to, at, thickness, base, top, openings)
-			addAll(name, style, G.wall({
+			local spec = {
 				axis = axis, from = from, to = to, at = at, thickness = thickness,
 				base = base, height = top - base, openings = openings,
-			}))
+			}
+			addAll(name, style, G.wall(spec))
+			for _, door in G.doors(spec) do
+				table.insert(plan.doors, door)
+			end
 		end,
 		-- Corrimão degrau a degrau num lado de uma escada; side = faixa atravessada
 		banister = function(steps, axis, sideMin, sideMax)

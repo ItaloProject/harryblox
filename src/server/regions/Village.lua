@@ -37,10 +37,10 @@ local function building(ctx, shop)
 	local function side(name, axis, from, to, at, doorAt)
 		local openings = nil
 		if shop.door == name then
-			openings = { { center = doorAt, width = if name == "north" then 10 else 8, height = 11 } }
+			openings = { { center = doorAt, width = if name == "north" then 10 else 8, height = 11, leaf = "ask", title = "Loja" } }
 		end
 		if shop.back and shop.back.side == name then -- porta para o depósito
-			openings = { { center = shop.back.center, width = shop.back.width, height = 11 } }
+			openings = { { center = shop.back.center, width = shop.back.width, height = 11, leaf = "auto" } }
 		end
 		wall("ParedeLoja", "plaster", axis, from, to, at, t, floor, top, openings)
 	end

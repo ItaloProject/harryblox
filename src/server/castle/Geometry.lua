@@ -47,6 +47,22 @@ function Geometry.wall(spec)
 	return boxes
 end
 
+-- Portas pedidas pelos vãos de uma parede (os que têm leaf = "auto", "ask" ou
+-- "locked"), no mesmo formato de spec de Geometry.wall
+function Geometry.doors(spec)
+	local doors = {}
+	for _, opening in spec.openings or {} do
+		if opening.leaf then
+			table.insert(doors, {
+				axis = spec.axis, center = opening.center, at = spec.at, thickness = spec.thickness,
+				width = opening.width, height = opening.height, base = spec.base + (opening.sill or 0),
+				kind = opening.leaf, title = opening.title,
+			})
+		end
+	end
+	return doors
+end
+
 -- Piso com vãos (para escadas que descem). rect = { minX, maxX, minY, maxY,
 -- minZ, maxZ }; cada vão = { minX, maxX, minZ, maxZ }
 function Geometry.floor(rect, holes)

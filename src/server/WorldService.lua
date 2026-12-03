@@ -9,6 +9,8 @@ local CastleBuilder = require(script.Parent:WaitForChild("CastleBuilder"))
 local RegionBuilder = require(script.Parent:WaitForChild("RegionBuilder"))
 local BookService = require(script.Parent:WaitForChild("BookService"))
 local PotionService = require(script.Parent:WaitForChild("PotionService"))
+local DoorService = require(script.Parent:WaitForChild("DoorService"))
+local SeatService = require(script.Parent:WaitForChild("SeatService"))
 local TeacherService = require(script.Parent:WaitForChild("TeacherService"))
 local Kit = require(script.Parent:WaitForChild("BuildKit"))
 local Trim = require(script.Parent:WaitForChild("Trim"))
@@ -99,6 +101,13 @@ function WorldService.Build()
 	RegionBuilder.Build(folder, plan)
 	local castle = CastleBuilder.Build(folder)
 	createSpawn(folder)
+
+	local doors = table.clone(castle.doors)
+	for _, door in plan.doors do
+		table.insert(doors, door)
+	end
+	DoorService.Init(folder, doors)
+	SeatService.Init(folder, castle.seats)
 
 	-- Lugares: os do castelo mais os das regiões
 	local books = { ignisBook = castle.ignisBook }

@@ -282,11 +282,8 @@ local function greatHall(parent, layout)
 	end
 
 	-- Cadeiras dos alunos nas quatro mesas das Ordens, de frente para a mesa
-	for _, x in { -36, -16, 16, 36 } do
-		for z = -213, -153, 5 do
-			Props.chair(parent, x - 5, floor, z, "px")
-			Props.chair(parent, x + 5, floor, z, "nx")
-		end
+	for _, chair in layout.greatHallChairs() do
+		Props.chair(parent, chair.x, chair.y, chair.z, chair.facing)
 	end
 
 	-- Velas flutuantes

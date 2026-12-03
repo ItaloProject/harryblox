@@ -10,7 +10,7 @@ function Grounds.build(ctx)
 
 	-- Claustro: jardim aberto cercado por um passeio coberto -----------------
 	local WALK_TOP = GROUND + 18
-	wall("ParedeClaustro", "wall", "x", -142, -57, -216, 2, GROUND, WALK_TOP, { door(doors.cloisterYard) })
+	wall("ParedeClaustro", "wall", "x", -142, -57, -216, 2, GROUND, WALK_TOP, { door(doors.cloisterYard, nil, "auto") })
 	wall("ParedeClaustro", "wall", "z", -215, -132, -141, 2, GROUND, WALK_TOP)
 	for _, strip in {
 		{ -140, -57, -215, -201 }, { -140, -57, -146, -132 }, { -140, -126, -201, -146 }, { -71, -57, -201, -146 },
@@ -37,9 +37,9 @@ function Grounds.build(ctx)
 
 	-- Cozinhas e despensa, com a Galeria dos Fundadores em cima --------------
 	local north = { door(doors.north) }
-	wall("ParedeCozinha", "wall", "x", 57, 142, -216, 2, GROUND, CLASS_TOP, { door(doors.pantryYard) })
+	wall("ParedeCozinha", "wall", "x", 57, 142, -216, 2, GROUND, CLASS_TOP, { door(doors.pantryYard, nil, "auto") })
 	wall("ParedeCozinha", "wall", "z", -215, -132, 141, 2, GROUND, CLASS_TOP)
-	wall("ParedeCozinha", "innerWall", "z", -215, -132, 112.5, 1, GROUND, CLASS_TOP, { door(-145) })
+	wall("ParedeCozinha", "innerWall", "z", -215, -132, 112.5, 1, GROUND, CLASS_TOP, { door(-145, nil, "auto") })
 	add("PisoFundadores", "planks", 57, 142, CLASS_TOP, FIRST, -217, -132)
 	wall("ParedeFundadores", "wall", "x", 57, 142, -216, 2, FIRST, UPPER_TOP)
 	wall("ParedeFundadores", "wall", "z", -215, -132, 141, 2, FIRST, UPPER_TOP)
@@ -69,7 +69,7 @@ function Grounds.build(ctx)
 	end
 
 	-- Bloco oeste do pátio: sala dos professores e enfermaria, quartos em cima
-	wall("ParedeBloco", "wall", "z", -38, 60, -95, 2, GROUND, CLASS_TOP, { door(doors.lounge), door(doors.infirmary) })
+	wall("ParedeBloco", "wall", "z", -38, 60, -95, 2, GROUND, CLASS_TOP, { door(doors.lounge, nil, "ask", "Sala dos Professores"), door(doors.infirmary, nil, "ask", "Enfermaria") })
 	wall("ParedeBloco", "wall", "x", -176, -94, 59, 2, GROUND, CLASS_TOP)
 	wall("ParedeBloco", "innerWall", "x", -176, -96, 10, 2, GROUND, CLASS_TOP)
 	wall("ParedeBloco", "wall", "z", -38, 60, -95, 2, FIRST, UPPER_TOP)
@@ -120,7 +120,7 @@ function Grounds.build(ctx)
 
 	-- Salão de duelos, do lado leste do pátio --------------------------------
 	local DUEL_TOP = levels.WallTop
-	wall("ParedeDuelos", "wall", "z", -38, 60, 95, 2, GROUND, DUEL_TOP, { door(doors.duel, 14) })
+	wall("ParedeDuelos", "wall", "z", -38, 60, 95, 2, GROUND, DUEL_TOP, { door(doors.duel, 14, "auto") })
 	wall("ParedeDuelos", "wall", "x", 96, 176, 59, 2, GROUND, DUEL_TOP)
 	add("TetoDuelos", "ceiling", 94, 176, DUEL_TOP, DUEL_TOP + SLAB, -38, 60)
 	add("Pista", "stone", 116, 156, GROUND, GROUND + 1, 5, 27)

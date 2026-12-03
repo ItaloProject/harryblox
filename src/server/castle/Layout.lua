@@ -44,6 +44,7 @@ Layout.Doors = {
 function Layout.build(G, areas)
 	local pieces = {}
 	local shelves = {}
+	local doorList = {}
 
 	local function add(name, style, minX, maxX, minY, maxY, minZ, maxZ)
 		local piece = { name = name, style = style, box = G.box(minX, maxX, minY, maxY, minZ, maxZ) }
@@ -58,10 +59,14 @@ function Layout.build(G, areas)
 	end
 
 	local function wall(name, style, axis, from, to, at, thickness, base, top, openings)
-		addAll(name, style, G.wall({
+		local spec = {
 			axis = axis, from = from, to = to, at = at, thickness = thickness,
 			base = base, height = top - base, openings = openings,
-		}))
+		}
+		addAll(name, style, G.wall(spec))
+		for _, door in G.doors(spec) do
+			table.insert(doorList, door)
+		end
 	end
 
 	-- Ponte (o piso térreo é posto no fim, com os vãos que as áreas pedirem)
@@ -73,7 +78,7 @@ function Layout.build(G, areas)
 	-- Muralha externa, com o portão ao sul. Nos quatro cantos entram as torres
 	local top = GROUND + 30
 	wall("Muralha", "wall", "x", -134, 134, 118, 4, GROUND, top, {
-		{ center = 0, width = Layout.Gate.width, height = Layout.Gate.height },
+		{ center = 0, width = Layout.Gate.width, height = Layout.Gate.height, leaf = "auto" },
 	})
 	-- Ao norte, as duas portas atrás da mesa dos mestres levam ao Observatório
 	local observatory = {}
@@ -81,22 +86,29 @@ function Layout.build(G, areas)
 		table.insert(observatory, { center = side * Layout.Doors.observatory, width = 10, height = Layout.WingDoor.height, sill = 2 })
 	end
 	wall("Muralha", "wall", "x", -134, 134, -248, 4, GROUND, top, observatory)
+	local observatoryDoors = {}
+	for _, opening in observatory do
+		local copy = table.clone(opening)
+		copy.leaf = "auto"
+		table.insert(observatoryDoors, copy)
+	end
 	wall("Muralha", "wall", "z", -224, 72, -178, 4, GROUND, top)
 	wall("Muralha", "wall", "z", -224, 72, 178, 4, GROUND, top)
 
 	-- Saguão da Grande Escadaria
-	local door = { center = 0, width = Layout.Door.width, height = Layout.Door.height }
+	local door = { center = 0, width = Layout.Door.width, height = Layout.Door.height, leaf = "auto" }
 	wall("ParedeSaguao", "innerWall", "x", -57, 57, -40, 4, GROUND, HALL_TOP, { door })
 	wall("ParedeSaguao", "innerWall", "x", -57, 57, -130, 4, GROUND, HALL_TOP, { door })
 	-- Paredes laterais em duas faixas: porta no térreo e, a oeste, outra no 1º andar
-	local function wingDoor(center, width)
-		return { center = center, width = width or Layout.WingDoor.width, height = Layout.WingDoor.height }
+	-- leaf = que porta vai no vão (nil = fica aberto)
+	local function wingDoor(center, width, leaf, title)
+		return { center = center, width = width or Layout.WingDoor.width, height = Layout.WingDoor.height, leaf = leaf, title = title }
 	end
-	local hallDoor = wingDoor(Layout.Doors.hall)
+	local hallDoor = wingDoor(Layout.Doors.hall, nil, "auto")
 	for _, x in { -55, 55 } do
 		wall("ParedeSaguao", "innerWall", "z", -128, -42, x, 4, GROUND, FIRST, { hallDoor })
 		wall("ParedeSaguao", "innerWall", "z", -128, -42, x, 4, FIRST, SECOND, { hallDoor })
-		wall("ParedeSaguao", "innerWall", "z", -128, -42, x, 4, SECOND, HALL_TOP, { wingDoor(Layout.Doors.hallSecond) })
+		wall("ParedeSaguao", "innerWall", "z", -128, -42, x, 4, SECOND, HALL_TOP, { wingDoor(Layout.Doors.hallSecond, nil, "auto") })
 	end
 	add("TetoSaguao", "ceiling", -57, 57, HALL_TOP, HALL_TOP + 1.5, -132, -38)
 
@@ -140,9 +152,9 @@ function Layout.build(G, areas)
 	end
 
 	-- Salão Principal
-	wall("ParedeSalao", "innerWall", "x", -57, 57, -248, 4, GROUND, GREAT_TOP, observatory)
+	wall("ParedeSalao", "innerWall", "x", -57, 57, -248, 4, GROUND, GREAT_TOP, observatoryDoors)
 	for _, x in { -55, 55 } do
-		wall("ParedeSalao", "innerWall", "z", -246, -132, x, 4, GROUND, GREAT_TOP, { wingDoor(Layout.Doors.greatHall) })
+		wall("ParedeSalao", "innerWall", "z", -246, -132, x, 4, GROUND, GREAT_TOP, { wingDoor(Layout.Doors.greatHall, nil, "auto") })
 	end
 	add("TetoSalao", "ceiling", -57, 57, GREAT_TOP, GREAT_TOP + 1.5, -250, -132)
 
@@ -167,12 +179,12 @@ function Layout.build(G, areas)
 		local minX, maxX = math.min(side * 57, side * 176), math.max(side * 57, side * 176)
 		-- A oeste a biblioteca tem pé-direito duplo: a primeira faixa sobe até o piso do 1º andar
 		local groundTop = if side < 0 then FIRST else CLASS_TOP
-		wall("ParedeAla", "wall", "x", minX, maxX, -130, 4, GROUND, groundTop, { wingDoor(side * northX) })
-		wall("ParedeAla", "wall", "x", minX, maxX, -40, 4, GROUND, groundTop, { wingDoor(side * courtyardX) })
-		wall("ParedeAla", "wall", "x", minX, maxX, -130, 4, FIRST, UPPER_TOP, if side > 0 then { wingDoor(northX) } else nil)
+		wall("ParedeAla", "wall", "x", minX, maxX, -130, 4, GROUND, groundTop, { wingDoor(side * northX, nil, "auto") })
+		wall("ParedeAla", "wall", "x", minX, maxX, -40, 4, GROUND, groundTop, { wingDoor(side * courtyardX, nil, "auto") })
+		wall("ParedeAla", "wall", "x", minX, maxX, -130, 4, FIRST, UPPER_TOP, if side > 0 then { wingDoor(northX, nil, "auto") } else nil)
 		wall("ParedeAla", "wall", "x", minX, maxX, -40, 4, FIRST, UPPER_TOP)
 		-- No 2º andar, o fim de cada corredor abre para uma passarela
-		local bridge = { wingDoor(side * Layout.Doors.bridge) }
+		local bridge = { wingDoor(side * Layout.Doors.bridge, nil, "auto") }
 		wall("ParedeAla", "wall", "x", minX, maxX, -130, 4, SECOND, HALL_TOP, bridge)
 		wall("ParedeAla", "wall", "x", minX, maxX, -40, 4, SECOND, HALL_TOP, bridge)
 		add("Laje2", "ceiling", minX, maxX, UPPER_TOP, SECOND, -132, -38)
@@ -186,15 +198,15 @@ function Layout.build(G, areas)
 
 	-- Paredes entre corredores e salas
 	local doors = Layout.Doors
-	wall("ParedeBiblioteca", "innerWall", "z", -128, -42, -74, 2, GROUND, FIRST, { wingDoor(doors.library, 12) })
-	wall("ParedeBiblioteca", "innerWall", "z", -128, -42, -74, 2, FIRST, UPPER_TOP, { wingDoor(doors.libraryUpper) })
+	wall("ParedeBiblioteca", "innerWall", "z", -128, -42, -74, 2, GROUND, FIRST, { wingDoor(doors.library, 12, "auto") })
+	wall("ParedeBiblioteca", "innerWall", "z", -128, -42, -74, 2, FIRST, UPPER_TOP, { wingDoor(doors.libraryUpper, nil, "auto") })
 	wall("ParedeSalas", "innerWall", "z", -128, -42, -74, 2, SECOND, HALL_TOP, {
-		wingDoor(doors.direction), wingDoor(doors.trophies),
+		wingDoor(doors.direction, nil, "ask", "Gabinete da Direção"), wingDoor(doors.trophies, nil, "ask", "Sala dos Troféus"),
 	})
-	local classDoors = { wingDoor(doors.charms), wingDoor(doors.runes) }
+	local classDoors = { wingDoor(doors.charms, nil, "auto"), wingDoor(doors.runes, nil, "auto") }
 	wall("ParedeSalas", "innerWall", "z", -128, -42, 74, 2, GROUND, CLASS_TOP, classDoors)
 	wall("ParedeSalas", "innerWall", "z", -128, -42, 74, 2, FIRST, UPPER_TOP, classDoors)
-	wall("ParedeSalas", "innerWall", "z", -128, -42, 74, 2, SECOND, HALL_TOP, { wingDoor(doors.enchantments) })
+	wall("ParedeSalas", "innerWall", "z", -128, -42, 74, 2, SECOND, HALL_TOP, { wingDoor(doors.enchantments, nil, "auto") })
 	wall("ParedeSalas", "innerWall", "x", 75, 176, -85, 2, GROUND, CLASS_TOP)
 	wall("ParedeSalas", "innerWall", "x", 75, 176, -85, 2, FIRST, UPPER_TOP)
 	wall("ParedeSalas", "innerWall", "x", -176, -75, -85, 2, SECOND, HALL_TOP)
@@ -283,6 +295,7 @@ function Layout.build(G, areas)
 	local plan = {
 		pieces = pieces,
 		shelves = shelves,
+		doors = doorList,
 		anchors = {
 			ignisBook = { 40, SECOND + 0.1, -45 },
 			cauldrons = {}, -- ficam no laboratório (castle/Cellar)
@@ -324,6 +337,18 @@ function Layout.build(G, areas)
 	}, holes))
 
 	return plan
+end
+
+-- Cadeiras dos alunos nas quatro mesas das Ordens, de frente para a mesa
+function Layout.greatHallChairs()
+	local chairs = {}
+	for _, x in { -36, -16, 16, 36 } do
+		for z = -213, -153, 5 do
+			table.insert(chairs, { x = x - 5, y = GROUND, z = z, facing = "px" })
+			table.insert(chairs, { x = x + 5, y = GROUND, z = z, facing = "nx" })
+		end
+	end
+	return chairs
 end
 
 return Layout
