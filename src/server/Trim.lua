@@ -57,7 +57,8 @@ local WALLS = {
 }
 
 -- Painel em relevo nas paredes internas: laje fina e saliente, na faixa baixa
--- (acima do rodapé), para não bater com quadros nem janelas. Uma nas duas faces.
+-- (acima do rodapé), para não bater com quadros nem janelas. Uma nas duas faces,
+-- distribuídas por igual ao longo da parede.
 local function panels(piece)
 	local b = piece.box
 	local runX = (b.maxX - b.minX) > (b.maxZ - b.minZ)
@@ -66,7 +67,7 @@ local function panels(piece)
 		return {}
 	end
 	local y0, y1 = b.minY + 1.4, math.min(b.minY + 4.4, b.maxY - 0.5)
-	local width, step, out = 6, 10, 0.16
+	local width, gap, out = 6, 4, 0.16
 	local list = {}
 	local function slab(along)
 		if runX then
@@ -78,11 +79,101 @@ local function panels(piece)
 		end
 	end
 	local start = if runX then b.minX else b.minZ
-	local finishAt = if runX then b.maxX else b.maxZ
-	for along = start + step * 0.6, finishAt - step * 0.4, step do
-		slab(along)
+	-- quantos cabem deixando ao menos 1,5 em cada ponta
+	local count = math.floor((length + 1) / (width + gap))
+	local first = start + (length - count * width - (count - 1) * gap) / 2 + width / 2
+	for i = 0, count - 1 do
+		slab(first + i * (width + gap))
 	end
 	return list
+end
+
+-- Retira os painéis que atravessam algum objeto (placa, prateleira, janela,
+-- escada...). Encostar não conta, para a própria parede não retirá-los
+function Trim.clear(list, obstacles)
+	local free = {}
+	for _, trim in list do
+		local a, hit = trim.box, false
+		for _, b in obstacles do
+			if
+				math.min(a.maxX, b.maxX) - math.max(a.minX, b.minX) > 0.01
+				and math.min(a.maxY, b.maxY) - math.max(a.minY, b.minY) > 0.01
+				and math.min(a.maxZ, b.maxZ) - math.max(a.minZ, b.minZ) > 0.01
+			then
+				hit = true
+				break
+			end
+		end
+		if not hit then
+			table.insert(free, trim)
+		end
+	end
+	return free
+end
+
+-- Quadros e uniforme ---------------------------------------------------------
+-- Medidas na tela do quadro: along = para o lado, drop = para baixo do centro
+
+Trim.MOON = { along = -1.2, drop = -1.6 }
+
+-- Uma estrela por coluna do céu, longe da lua e acima da silhueta do castelo.
+-- random() devolve um número entre 0 e 1
+function Trim.stars(random, count)
+	local stars = {}
+	for i = 1, count do
+		local along = -2 + (i - 0.5 + (random() - 0.5) * 0.6) * 4 / count
+		local drop = -2.5 + random() * 2.6
+		if math.abs(along - Trim.MOON.along) <= 0.7 and math.abs(drop - Trim.MOON.drop) <= 0.7 then
+			drop = -0.5 + random() * 0.6
+		end
+		table.insert(stars, { along = along, drop = drop })
+	end
+	return stars
+end
+
+-- Losango em faixas, de cima para baixo (as peças do Roblox são retas)
+function Trim.diamond()
+	local strips = {}
+	for i = -3, 3 do
+		table.insert(strips, { halfWidth = 0.28 * (4 - math.abs(i)), halfHeight = 0.2, drop = i * 0.4 })
+	end
+	return strips
+end
+
+-- Esmalte de cada Ordem e a cor do emblema que aparece sobre ele
+Trim.CRESTS = {
+	{ field = { 214, 172, 60 }, emblem = { 60, 35, 20 } }, -- Sol
+	{ field = { 45, 85, 145 }, emblem = { 215, 180, 90 } }, -- Maré
+	{ field = { 50, 100, 60 }, emblem = { 215, 180, 90 } }, -- Bosque
+	{ field = { 150, 55, 40 }, emblem = { 215, 180, 90 } }, -- Brasa
+}
+
+-- Dois picos em degraus que partem do topo da terra, com neve no alto
+function Trim.mountain()
+	local layers = {}
+	local function peak(index, along, halfHeight, widths)
+		local ground = 0.7
+		for i, halfWidth in widths do
+			table.insert(layers, {
+				peak = index, along = along, halfWidth = halfWidth, halfHeight = halfHeight,
+				drop = ground - halfHeight, snow = i == #widths,
+			})
+			ground -= halfHeight * 2
+		end
+	end
+	peak(1, -0.7, 0.25, { 1.5, 1.2, 0.9, 0.6, 0.3 })
+	peak(2, 0.95, 0.2, { 1.3, 1, 0.7, 0.35 })
+	return layers
+end
+
+-- Peito do uniforme: broche no alto, entre as lapelas, e brasão ao lado delas.
+-- lapel é a do lado direito; a esquerda é o espelho
+function Trim.chest(width, height)
+	return {
+		brooch = { x = 0, y = height * 0.28, width = 0.3, height = 0.3 },
+		lapel = { x = 0.28, y = 0.1, width = 0.18, tilt = math.rad(14) },
+		crest = { x = width * 0.36, y = height * 0.09, side = math.min(width, height) * 0.2 },
+	}
 end
 
 local function stacked(below, above)
@@ -122,12 +213,13 @@ function Trim.walls(pieces, floors)
 		for _, floor in floors do
 			if math.abs(b.minY - floor) < 0.1 and height >= 3 then
 				table.insert(trims, { name = look.base, style = piece.style, box = grow(b, look.out, b.minY, b.minY + look.height) })
+				-- só paredes que partem do piso: acima das portas não vai painel
+				if piece.style == "innerWall" then
+					for _, panel in panels(piece) do
+						table.insert(trims, { name = "Painel", style = piece.style, box = panel })
+					end
+				end
 				break
-			end
-		end
-		if piece.style == "innerWall" then
-			for _, panel in panels(piece) do
-				table.insert(trims, { name = "Painel", style = piece.style, box = panel })
 			end
 		end
 	end

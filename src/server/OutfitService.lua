@@ -6,6 +6,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local Orders = require(Shared:WaitForChild("Orders"))
 local Costume = require(script.Parent:WaitForChild("Costume"))
+local Trim = require(script.Parent:WaitForChild("Trim"))
 
 local ROBE = Config.Outfit.RobeColor
 
@@ -54,16 +55,20 @@ local function addRobe(character, torso, trim)
 	Costume.attach(torso, "Capa", Vector3.new(size.X + 0.7, length, 0.14), hang, ROBE)
 	Costume.attach(torso, "BarraDaCapa", Vector3.new(size.X + 0.72, 0.2, 0.17), hang * CFrame.new(0, -length / 2 + 0.1, 0), trim)
 
+	local chest = Trim.chest(size.X, size.Y)
+	local brooch, collar, crest = chest.brooch, chest.lapel, chest.crest
+
 	-- Gola e lapelas na cor do aprendiz
 	for _, side in { -1, 1 } do
-		local lapel = CFrame.new(side * 0.28, 0.1, front) * CFrame.Angles(0, 0, math.rad(side * -14))
-		Costume.attach(torso, "Lapela", Vector3.new(0.18, size.Y, 0.06), lapel, trim)
+		local lapel = CFrame.new(side * collar.x, collar.y, front) * CFrame.Angles(0, 0, -side * collar.tilt)
+		Costume.attach(torso, "Lapela", Vector3.new(collar.width, size.Y, 0.06), lapel, trim)
 	end
-	Costume.attach(torso, "Broche", Vector3.new(0.3, 0.3, 0.12), CFrame.new(0, size.Y * 0.28, front - 0.04), Color3.fromRGB(240, 200, 90), Enum.Material.Neon)
+	Costume.attach(torso, "Broche", Vector3.new(brooch.width, brooch.height, 0.12), CFrame.new(brooch.x, brooch.y, front - 0.04), Color3.fromRGB(240, 200, 90), Enum.Material.Neon)
 
-	-- Brasão da Ordem no peito: losango virado na cor do acabamento
-	local crest = CFrame.new(0, size.Y * 0.08, front - 0.06) * CFrame.Angles(0, 0, math.rad(45))
-	Costume.attach(torso, "Brasao", Vector3.new(0.55, 0.55, 0.1), crest, trim)
+	-- Brasão da Ordem de um lado do peito (a frente é -Z, então -X é a direita de
+	-- quem olha): losango virado na cor do acabamento
+	local badge = CFrame.new(-crest.x, crest.y, front - 0.06) * CFrame.Angles(0, 0, math.rad(45))
+	Costume.attach(torso, "Brasao", Vector3.new(crest.side, crest.side, 0.1), badge, trim)
 
 	local belt = character:FindFirstChild("LowerTorso")
 	if belt then

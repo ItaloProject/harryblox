@@ -54,9 +54,40 @@ local TRIMS = {
 	Painel = style(214, 204, 186, Enum.Material.Limestone),
 }
 
+-- Espaço ocupado por cada peça visível, mesmo girada
+local function occupied(folder)
+	local boxes = {}
+	for _, part in folder:GetDescendants() do
+		if part:IsA("BasePart") and part.Transparency < 0.9 then
+			local c, size, center = part.CFrame, part.Size / 2, part.Position
+			local right, up, look = c.RightVector, c.UpVector, c.LookVector
+			local x = math.abs(right.X) * size.X + math.abs(up.X) * size.Y + math.abs(look.X) * size.Z
+			local y = math.abs(right.Y) * size.X + math.abs(up.Y) * size.Y + math.abs(look.Y) * size.Z
+			local z = math.abs(right.Z) * size.X + math.abs(up.Z) * size.Y + math.abs(look.Z) * size.Z
+			table.insert(boxes, {
+				minX = center.X - x, maxX = center.X + x,
+				minY = center.Y - y, maxY = center.Y + y,
+				minZ = center.Z - z, maxZ = center.Z + z,
+			})
+		end
+	end
+	return boxes
+end
+
 local function finish(parent, pieces)
 	local levels = Layout.Levels
-	for _, trim in Trim.walls(pieces, { levels.Ground, levels.First, levels.Second, Cellar.Floor }) do
+	local trims = Trim.walls(pieces, { levels.Ground, levels.First, levels.Second, Cellar.Floor })
+
+	-- Painéis só onde a parede está livre de placas, prateleiras, janelas etc.
+	local panels, others = {}, {}
+	for _, trim in trims do
+		table.insert(if trim.name == "Painel" then panels else others, trim)
+	end
+	for _, panel in Trim.clear(panels, occupied(parent)) do
+		table.insert(others, panel)
+	end
+
+	for _, trim in others do
 		local look = TRIMS[trim.name] or TRIMS[trim.style]
 		local b = trim.box
 		local part = Kit.box(parent, trim.name, b.minX, b.maxX, b.minY, b.maxY, b.minZ, b.maxZ, look.color, look.material)

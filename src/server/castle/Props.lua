@@ -75,14 +75,15 @@ end
 
 -- Moldura e tela de um quadro; devolve a função que desenha as camadas
 local function frame(parent, axis, wall, side, along, y, canvasColor)
-	local function slab(name, depth, halfWidth, halfHeight, color, material, drop)
+	local function slab(name, depth, halfWidth, halfHeight, color, material, drop, shift)
 		local far = wall + side * depth
 		local low, high = math.min(wall, far), math.max(wall, far)
 		local middle = y - (drop or 0)
+		local center = along + (shift or 0)
 		if axis == "z" then
-			Props.box(parent, name, low, high, middle - halfHeight, middle + halfHeight, along - halfWidth, along + halfWidth, color, material)
+			Props.box(parent, name, low, high, middle - halfHeight, middle + halfHeight, center - halfWidth, center + halfWidth, color, material)
 		else
-			Props.box(parent, name, along - halfWidth, along + halfWidth, middle - halfHeight, middle + halfHeight, low, high, color, material)
+			Props.box(parent, name, center - halfWidth, center + halfWidth, middle - halfHeight, middle + halfHeight, low, high, color, material)
 		end
 	end
 	slab("Moldura", 0.25, 2.8, 3.4, Props.GOLD, Enum.Material.Metal)
@@ -100,31 +101,38 @@ end
 -- Paisagem: céu, sol, montanhas e terra
 local function landscape(parent, random, axis, wall, side, along, y)
 	local slab = frame(parent, axis, wall, side, along, y, Color3.fromHSV(0.55, 0.35, 0.9))
-	slab("Sol", 0.45, 0.5, 0.5, Color3.fromRGB(245, 220, 130), Enum.Material.Neon, -1.3)
-	slab("Montanha", 0.42, 1.5, 0.9, Color3.fromRGB(90, 100, 130), Enum.Material.Fabric, 0.4)
+	slab("Sol", 0.45, 0.45, 0.45, Color3.fromRGB(245, 220, 130), Enum.Material.Neon, -1.9, 1.4)
+	for _, layer in Trim.mountain() do
+		local rock = if layer.peak == 1 then Color3.fromRGB(90, 100, 130) else Color3.fromRGB(115, 122, 150)
+		local tint = if layer.snow then Color3.fromRGB(232, 238, 245) else rock
+		slab("Montanha", 0.4 + layer.peak * 0.02, layer.halfWidth, layer.halfHeight, tint, Enum.Material.Fabric, layer.drop, layer.along)
+	end
 	slab("Terra", 0.4, 2.3, 1.1, Color3.fromRGB(80, 120, 70), Enum.Material.Fabric, 1.8)
 end
 
--- Brasão: losango dourado sobre o esmalte da Ordem
-local CREST_COLORS = {
-	Color3.fromRGB(214, 172, 60), -- Sol
-	Color3.fromRGB(60, 110, 170), -- Maré
-	Color3.fromRGB(75, 130, 80), -- Bosque
-	Color3.fromRGB(180, 80, 50), -- Brasa
-}
+local function rgb(t)
+	return Color3.fromRGB(t[1], t[2], t[3])
+end
+
+-- Brasão: losango sobre o esmalte de uma das Ordens
 local function crest(parent, random, axis, wall, side, along, y)
-	local slab = frame(parent, axis, wall, side, along, y, CREST_COLORS[random:NextInteger(1, 4)])
-	slab("Brasao", 0.45, 0.7, 1.1, Props.GOLD, Enum.Material.Metal, 0)
-	slab("Brasao", 0.45, 1.1, 0.7, Props.GOLD, Enum.Material.Metal, 0)
-	slab("Brasao", 0.5, 0.3, 0.3, Color3.fromRGB(245, 235, 200), Enum.Material.Neon, 0)
+	local look = Trim.CRESTS[random:NextInteger(1, #Trim.CRESTS)]
+	local slab = frame(parent, axis, wall, side, along, y, rgb(look.field))
+	for _, strip in Trim.diamond() do
+		slab("Brasao", 0.45, strip.halfWidth, strip.halfHeight, rgb(look.emblem), Enum.Material.Metal, strip.drop)
+	end
+	slab("Brasao", 0.5, 0.25, 0.25, Color3.fromRGB(245, 235, 200), Enum.Material.Neon, 0)
 end
 
 -- Cena: noite estrelada com lua e silhueta do castelo
 local function scene(parent, random, axis, wall, side, along, y)
 	local slab = frame(parent, axis, wall, side, along, y, Color3.fromRGB(28, 36, 66))
-	slab("Lua", 0.45, 0.55, 0.55, Color3.fromRGB(235, 238, 210), Enum.Material.Neon, -1.4)
-	for _ = 1, 3 do
-		slab("Estrela", 0.42, 0.12, 0.12, Color3.fromRGB(240, 244, 255), Enum.Material.Neon, random:NextNumber(-1.8, 1.2))
+	slab("Lua", 0.45, 0.55, 0.55, Color3.fromRGB(235, 238, 210), Enum.Material.Neon, Trim.MOON.drop, Trim.MOON.along)
+	local function chance()
+		return random:NextNumber()
+	end
+	for _, star in Trim.stars(chance, 5) do
+		slab("Estrela", 0.42, 0.12, 0.12, Color3.fromRGB(240, 244, 255), Enum.Material.Neon, star.drop, star.along)
 	end
 	slab("Castelo", 0.42, 1.6, 1, Color3.fromRGB(40, 42, 58), Enum.Material.Fabric, 1.9)
 	slab("Torre", 0.44, 0.4, 1.3, Color3.fromRGB(40, 42, 58), Enum.Material.Fabric, 1.6)
