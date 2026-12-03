@@ -4,6 +4,8 @@ local Effects = {}
 -- Áudios da biblioteca do Roblox ("rbxassetid://..."). Vazio = sem som
 Effects.Sounds = {
 	fireplace = "", -- estalo da lareira
+	rain = "", -- chuva (em repetição)
+	thunder = "", -- trovão
 }
 
 Effects.CandleRange = 35 -- só velas a até esta distância ganham partículas

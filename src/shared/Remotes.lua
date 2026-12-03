@@ -33,6 +33,24 @@ local function getEvent(name)
 	return folder:WaitForChild(name)
 end
 
+local function getFunction(name)
+	if RunService:IsServer() then
+		local request = folder:FindFirstChild(name)
+		if not request then
+			request = Instance.new("RemoteFunction")
+			request.Name = name
+			request.Parent = folder
+		end
+		return request
+	end
+	return folder:WaitForChild(name)
+end
+
+-- Mapa do Aprendiz: pedir a planta, segurar o pergaminho e avisar de segredo novo
+Remotes.GetMap = getFunction("GetMap")
+Remotes.MapHold = getEvent("MapHold")
+Remotes.MapChanged = getEvent("MapChanged")
+
 -- Cliente -> servidor: pedido para lançar um feitiço (nome, posição do alvo)
 Remotes.CastSpell = getEvent("CastSpell")
 -- Servidor -> cliente: mensagem para mostrar na tela

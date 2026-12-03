@@ -1,0 +1,123 @@
+--// Testes do Mapa do Aprendiz. Rodar: bash tests/run.sh
+local Geometry = require("../src/server/castle/Geometry")
+local Layout = require("../src/server/castle/Layout")
+local Grounds = require("../src/server/castle/Grounds")
+local Upper = require("../src/server/castle/Upper")
+local Towers = require("../src/server/castle/Towers")
+local Cellar = require("../src/server/castle/Cellar")
+local Map = require("../src/server/regions/Map")
+local Gorge = require("../src/server/regions/Gorge")
+local Village = require("../src/server/regions/Village")
+local Tunnel = require("../src/server/regions/Tunnel")
+local Lakeside = require("../src/server/regions/Lakeside")
+local Gardens = require("../src/server/regions/Gardens")
+local Woods = require("../src/server/regions/Woods")
+local Peaks = require("../src/server/regions/Peaks")
+local MapData = require("../src/shared/MapData")
+local MapDraw = require("../src/server/MapDraw")(MapData)
+
+local castle = Layout.build(Geometry, { Grounds, Upper, Towers, Cellar })
+local plan = Map.build(Geometry, { Gorge, Village, Tunnel, Lakeside, Gardens, Woods, Peaks })
+local pieces, doors = {}, {}
+for _, source in { castle, plan } do
+	for _, piece in source.pieces do
+		table.insert(pieces, piece)
+	end
+	for _, door in source.doors do
+		table.insert(doors, door)
+	end
+end
+
+-- Cada destino tem chão sob os pés e espaço para o corpo
+local function standable(place)
+	local floor = place.y <= 1.2 and place.y >= -1.2 -- chão do mapa
+	for _, piece in pieces do
+		local b = piece.box
+		if place.x > b.minX and place.x < b.maxX and place.z > b.minZ and place.z < b.maxZ and math.abs(b.maxY - place.y) <= 1.3 then
+			floor = true
+		end
+		if place.x + 1 > b.minX and place.x - 1 < b.maxX and place.z + 1 > b.minZ and place.z - 1 < b.maxZ and place.y + 7 > b.minY and place.y + 1.4 < b.maxY then
+			return false, "dentro de " .. piece.name
+		end
+	end
+	return floor, "sem chão"
+end
+local ids = {}
+for _, place in MapData.Places do
+	assert(not ids[place.id], "destino repetido: " .. place.id)
+	ids[place.id] = true
+	local ok, why = standable(place)
+	assert(ok, place.name .. ": " .. why)
+	if place.floor ~= "mundo" then
+		assert(MapData.floorOf(place.x, place.y, place.z) == place.floor, place.name .. ": andar errado")
+	end
+	if place.secret then
+		assert(MapData.secretAt(place.x, place.y + 3, place.z) == place.secret, place.name .. ": fora do segredo")
+	end
+end
+assert(#MapData.Places >= 28, "poucos destinos: " .. #MapData.Places)
+
+assert(MapData.floorOf(0, 0.6, 60) == "terreo" and MapData.floorOf(0, -21.4, 60) == "subsolo")
+assert(MapData.floorOf(0, 22.6, -90) == "primeiro" and MapData.floorOf(0, 44.6, -90) == "segundo")
+assert(MapData.floorOf(0, 0.6, 470) == "mundo" and MapData.floorOf(0, -18, 400) == "subsolo")
+
+assert(MapData.secretAt(0, -18, 60) == "tunel" and MapData.secretAt(0, 3, 60) == nil, "o pátio não é segredo")
+assert(MapData.secretAt(0, -18, 176) == "gruta" and MapData.secretAt(201, -18, 0) == "lago")
+assert(MapData.secretAt(48, -18, -95) == nil, "o vestíbulo não é segredo")
+
+local function names(found)
+	local set = {}
+	for _, place in MapData.visiblePlaces(found) do
+		set[place.id] = true
+	end
+	return set
+end
+assert(not names({}).tunel and not names({}).gruta and not names({}).lago, "segredo aparecendo antes da hora")
+assert(names({ gruta = true }).gruta and not names({ gruta = true }).tunel, "só o descoberto aparece")
+
+local clean = MapData.clean({ "tunel", "inventado", 7 })
+assert(clean.tunel and not clean.inventado, "só segredos conhecidos voltam do salvamento")
+assert(MapData.clean(nil) and next(MapData.clean(nil)) == nil, "salvamento antigo, sem segredos")
+assert(table.concat(MapData.list({ tunel = true, gruta = true }), ",") == "gruta,tunel")
+
+-- Plantas ----------------------------------------------------------------
+local world = { pieces = pieces, doors = doors, paths = plan.paths, terrain = plan.terrain }
+local function kinds(drawing)
+	local count = {}
+	for _, r in drawing.rects do
+		count[r.k] = (count[r.k] or 0) + 1
+		local b = drawing.bounds
+		assert(r.x0 >= b.minX - 0.01 and r.x1 <= b.maxX + 0.01 and r.z0 >= b.minZ - 0.01 and r.z1 <= b.maxZ + 0.01, "traço fora da planta")
+	end
+	return count
+end
+for _, id in { "terreo", "primeiro", "segundo", "subsolo" } do
+	local drawing = MapDraw.build(id, world, {})
+	local count = kinds(drawing)
+	assert((count.parede or 0) > 15, id .. ": faltam paredes")
+	assert((count.escada or 0) > 0, id .. ": faltam escadas")
+	assert(#drawing.rects <= 800, id .. ": traços demais para o celular: " .. #drawing.rects)
+end
+assert(kinds(MapDraw.build("terreo", world, {})).porta > 10, "faltam portas no térreo")
+
+local function inside(drawing, id)
+	local n = 0
+	for _, r in drawing.rects do
+		if not r.cover and MapData.secretAt((r.x0 + r.x1) / 2, -18.4, (r.z0 + r.z1) / 2) == id then
+			n += 1
+		end
+	end
+	return n
+end
+local hidden, shown = MapDraw.build("subsolo", world, {}), MapDraw.build("subsolo", world, { tunel = true })
+assert(inside(hidden, "tunel") == 0 and inside(hidden, "gruta") == 0 and inside(hidden, "lago") == 0, "o mapa entrega um segredo")
+assert(inside(shown, "tunel") > 5 and inside(shown, "gruta") == 0, "o túnel descoberto aparece")
+assert(hidden.bounds.maxZ < shown.bounds.maxZ, "a planta cresce com o túnel")
+
+local outdoors = MapDraw.build("mundo", world, {})
+local count = kinds(outdoors)
+assert((count.parede or 0) > 20 and (count.vazio or 0) >= 1, "faltam construções ou o desfiladeiro")
+assert(#outdoors.circles >= 1 and #outdoors.lines >= 6, "faltam o lago ou os caminhos")
+assert(#outdoors.rects <= 800, "mundo com traços demais: " .. #outdoors.rects)
+
+print("map: OK (" .. #MapData.Places .. " destinos)")

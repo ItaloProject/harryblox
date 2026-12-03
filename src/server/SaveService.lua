@@ -7,6 +7,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Remotes = require(Shared:WaitForChild("Remotes"))
 local SpellService = require(script.Parent:WaitForChild("SpellService"))
 local RewardService = require(script.Parent:WaitForChild("RewardService"))
+local MapService = require(script.Parent:WaitForChild("MapService"))
 
 local STORE_NAME = "HarrybloxPlayerData_v1"
 local MAX_ATTEMPTS = 3
@@ -60,6 +61,7 @@ local function snapshot(player)
 	return {
 		Points = RewardService.GetPoints(player),
 		Spells = SpellService.GetLearnedList(player),
+		Secrets = MapService.GetList(player),
 	}
 end
 
@@ -86,6 +88,8 @@ local function applyData(player, data)
 	end
 
 	RewardService.SetPoints(player, if type(data.Points) == "number" then data.Points else 0)
+
+	MapService.AddSecrets(player, data.Secrets) -- salvamentos antigos não têm
 
 	if type(data.Spells) == "table" then
 		for _, spellName in data.Spells do
@@ -129,6 +133,7 @@ function SaveService.Init()
 		local data = if loaded[player] then snapshot(player) else nil
 		loaded[player] = nil
 		SpellService.ForgetPlayer(player)
+		MapService.Forget(player)
 		if data then
 			saveData(player, data)
 		end

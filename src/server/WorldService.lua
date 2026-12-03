@@ -167,7 +167,13 @@ function WorldService.Build()
 		table.insert(safeZones, zone)
 	end
 
+	local pieces = table.clone(castle.pieces)
+	for _, piece in plan.pieces do
+		table.insert(pieces, piece)
+	end
+
 	return {
+		Map = { pieces = pieces, doors = doors, paths = plan.paths, terrain = plan.terrain },
 		Folder = folder,
 		RandomEnemyPosition = randomEnemyPosition,
 		SafeZones = safeZones,

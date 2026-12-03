@@ -164,6 +164,7 @@ function CastleBuilder.Build(folder)
 		cauldrons = cauldrons,
 		teachers = teachers,
 		doors = plan.doors,
+		pieces = plan.pieces,
 		seats = Seats.list(plan.pieces, Layout.greatHallChairs()),
 	}
 end

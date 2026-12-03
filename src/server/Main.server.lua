@@ -12,6 +12,8 @@ local EnemyService = require(Services:WaitForChild("EnemyService"))
 local RewardService = require(Services:WaitForChild("RewardService"))
 local SaveService = require(Services:WaitForChild("SaveService"))
 local OutfitService = require(Services:WaitForChild("OutfitService"))
+local MapService = require(Services:WaitForChild("MapService"))
+local WeatherService = require(Services:WaitForChild("WeatherService"))
 
 -- RewardService vem primeiro porque cria o placar que o SaveService preenche
 RewardService.Init()
@@ -21,3 +23,5 @@ SpellService.Init()
 PotionService.Init()
 local world = WorldService.Build()
 EnemyService.Init(world)
+MapService.Init(world.Map)
+WeatherService.Init() -- depois do mundo, que cria o céu e as nuvens
