@@ -231,6 +231,18 @@ Use *Test > Players = 2*.
 - Nenhum erro no servidor. 21.906 peças, 280 luzes, 60 quadros por segundo no computador, em seis pontos de vista (medidos antes da última troca de cor das grades).
 - Não conferido: andares de cima, subsolo, escadas das torres e picos a pé depois do acabamento (os enfeites novos não colidem); morrer e reaparecer; andar com o teclado; dois jogadores; celular; salvamento.
 
+### O que já foi conferido na Fase 1 (Studio, 03/12/2026, dois jogadores)
+
+- API: **Enable Studio Access to API Services** já estava ativado em *Game Settings > Security* (nada a alterar).
+- Dois jogadores (`Test > Players = 2`): Player1 (Ordem Brasa) e Player2 (Ordem Bosque) nasceram no medalhão dourado do pátio, de frente para a Grande Escadaria (placa "Biblioteca" à esquerda), de uniforme escuro com faixa colorida no chapéu.
+- HUD conferido: barra "1 - Lumen", barra azul de mana cheia e etiqueta "Varinha"; placar com colunas Ordem e Pontos.
+- Morrer e reaparecer (pela barra de comandos): o jogador morreu e voltou ao medalhão, de uniforme, com efeito de surgimento, "1 - Lumen" e mana cheia.
+- Andar com o teclado: toques de **W** moveram o personagem do medalhão em direção à Grande Escadaria, com a câmera seguindo. (A câmera livre com o mouse não foi conferida; a navegação entre janelas do Studio ficou instável — várias janelas abertas e a máquina em uso paralelo.)
+- Salvamento: Player2 (Bosque) entrou com **75 pontos carregados do DataStore** — o ciclo salvar/carregar funciona com a API ligada. Mudei os pontos para 42 pela barra de comandos, mas não consegui parar e reiniciar a sessão para confirmar a recarga desse valor; aviso com a API desligada (8.5/8.6) não testado.
+- Dois jogadores (9.1): cada um com seu placar, varinha e mana (observado). Ignis entre jogadores (9.2), último golpe (9.3), um só lê o livro (9.4) e saída de um sem erro (9.5) não testados.
+- **Limitação da ferramenta** (Computer Use): não é possível segurar teclas. Todos os testes de "segurar E" ficaram pendentes — livros (4.x), caldeirões (7.x), falas (10.3f/10.3k/10.3r/10.3z).
+- Não conferido nesta fase: rotas a pé completas (10.2–10.3z, 10.4 nado, 10.5), feitiços (2.x/3.x/5.x), inimigos (6.x), poções (7.x), salvamento deliberado (8.2–8.6), multiplayer (9.2–9.5), celular. A geometria de andar/nadar continua validada pelos testes automáticos das etapas 1–6.
+
 ## 11. Resumo final
 
 - ☐ Nenhum erro vermelho no Output durante todo o teste
