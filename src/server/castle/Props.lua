@@ -73,7 +73,8 @@ function Props.chandelier(parent, center, radius, candles, chain)
 	Kit.lamp(parent, center + Vector3.new(0, 2, 0), Props.GLOW, 60, 1.5)
 end
 
-local function portrait(parent, random, axis, wall, side, along, y)
+-- Moldura e tela de um quadro; devolve a função que desenha as camadas
+local function frame(parent, axis, wall, side, along, y, canvasColor)
 	local function slab(name, depth, halfWidth, halfHeight, color, material, drop)
 		local far = wall + side * depth
 		local low, high = math.min(wall, far), math.max(wall, far)
@@ -85,20 +86,60 @@ local function portrait(parent, random, axis, wall, side, along, y)
 		end
 	end
 	slab("Moldura", 0.25, 2.8, 3.4, Props.GOLD, Enum.Material.Metal)
-	slab("Tela", 0.35, 2.3, 2.9, Color3.fromHSV(random:NextNumber(), 0.45, 0.35), Enum.Material.Fabric)
-	-- Busto do retratado
+	slab("Tela", 0.35, 2.3, 2.9, canvasColor, Enum.Material.Fabric)
+	return slab
+end
+
+-- Retrato: busto do retratado sobre fundo de cor aleatória
+local function portrait(parent, random, axis, wall, side, along, y)
+	local slab = frame(parent, axis, wall, side, along, y, Color3.fromHSV(random:NextNumber(), 0.45, 0.35))
 	slab("Retrato", 0.42, 0.8, 1, Color3.fromHSV(0.08, 0.35, 0.75), Enum.Material.Fabric)
 	slab("Retrato", 0.4, 1.4, 0.7, Color3.fromHSV(random:NextNumber(), 0.3, 0.25), Enum.Material.Fabric, 1.7)
 end
 
+-- Paisagem: céu, sol, montanhas e terra
+local function landscape(parent, random, axis, wall, side, along, y)
+	local slab = frame(parent, axis, wall, side, along, y, Color3.fromHSV(0.55, 0.35, 0.9))
+	slab("Sol", 0.45, 0.5, 0.5, Color3.fromRGB(245, 220, 130), Enum.Material.Neon, -1.3)
+	slab("Montanha", 0.42, 1.5, 0.9, Color3.fromRGB(90, 100, 130), Enum.Material.Fabric, 0.4)
+	slab("Terra", 0.4, 2.3, 1.1, Color3.fromRGB(80, 120, 70), Enum.Material.Fabric, 1.8)
+end
+
+-- Brasão: losango dourado sobre o esmalte da Ordem
+local CREST_COLORS = {
+	Color3.fromRGB(214, 172, 60), -- Sol
+	Color3.fromRGB(60, 110, 170), -- Maré
+	Color3.fromRGB(75, 130, 80), -- Bosque
+	Color3.fromRGB(180, 80, 50), -- Brasa
+}
+local function crest(parent, random, axis, wall, side, along, y)
+	local slab = frame(parent, axis, wall, side, along, y, CREST_COLORS[random:NextInteger(1, 4)])
+	slab("Brasao", 0.45, 0.7, 1.1, Props.GOLD, Enum.Material.Metal, 0)
+	slab("Brasao", 0.45, 1.1, 0.7, Props.GOLD, Enum.Material.Metal, 0)
+	slab("Brasao", 0.5, 0.3, 0.3, Color3.fromRGB(245, 235, 200), Enum.Material.Neon, 0)
+end
+
+-- Cena: noite estrelada com lua e silhueta do castelo
+local function scene(parent, random, axis, wall, side, along, y)
+	local slab = frame(parent, axis, wall, side, along, y, Color3.fromRGB(28, 36, 66))
+	slab("Lua", 0.45, 0.55, 0.55, Color3.fromRGB(235, 238, 210), Enum.Material.Neon, -1.4)
+	for _ = 1, 3 do
+		slab("Estrela", 0.42, 0.12, 0.12, Color3.fromRGB(240, 244, 255), Enum.Material.Neon, random:NextNumber(-1.8, 1.2))
+	end
+	slab("Castelo", 0.42, 1.6, 1, Color3.fromRGB(40, 42, 58), Enum.Material.Fabric, 1.9)
+	slab("Torre", 0.44, 0.4, 1.3, Color3.fromRGB(40, 42, 58), Enum.Material.Fabric, 1.6)
+end
+
+local KINDS = { portrait, landscape, crest, scene }
+
 -- Quadro numa parede que corre no sentido norte-sul; side = para que lado ele olha
 function Props.painting(parent, random, wallX, side, z, y)
-	portrait(parent, random, "z", wallX, side, z, y)
+	KINDS[random:NextInteger(1, #KINDS)](parent, random, "z", wallX, side, z, y)
 end
 
 -- O mesmo numa parede que corre no sentido leste-oeste
 function Props.paintingAcross(parent, random, wallZ, side, x, y)
-	portrait(parent, random, "x", wallZ, side, x, y)
+	KINDS[random:NextInteger(1, #KINDS)](parent, random, "x", wallZ, side, x, y)
 end
 
 -- Armadura de enfeite num pedestal
@@ -161,6 +202,31 @@ function Props.board(parent, wallX, side, floor, z, text)
 	near, far = span(0.4, 0.7)
 	local face = if side > 0 then Enum.NormalId.Right else Enum.NormalId.Left
 	Props.sign(parent, "QuadroNegro", near, far, floor + 6, floor + 14, z - 10, z + 10, face, text).Color = Color3.fromRGB(35, 55, 50)
+end
+
+-- Cadeira de madeira simples: assento, encosto e quatro pés. É enfeite
+-- (não bloqueia o caminho nem os feitiços). facing = lado para onde olha.
+function Props.chair(parent, x, y, z, facing, color)
+	local wood = color or Props.DARK_WOOD
+	local seat = y + 1.6
+	local function bx(minX, maxX, minY, maxY, minZ, maxZ)
+		return Props.box(parent, "Cadeira", minX, maxX, minY, maxY, minZ, maxZ, wood, Enum.Material.WoodPlanks)
+	end
+	bx(x - 1.1, x + 1.1, seat - 0.2, seat + 0.2, z - 1.1, z + 1.1)
+	if facing == "px" then
+		bx(x - 1.3, x - 0.9, seat + 0.2, seat + 2.6, z - 1.1, z + 1.1)
+	elseif facing == "nx" then
+		bx(x + 0.9, x + 1.3, seat + 0.2, seat + 2.6, z - 1.1, z + 1.1)
+	elseif facing == "pz" then
+		bx(x - 1.1, x + 1.1, seat + 0.2, seat + 2.6, z - 1.3, z - 0.9)
+	else
+		bx(x - 1.1, x + 1.1, seat + 0.2, seat + 2.6, z + 0.9, z + 1.3)
+	end
+	for _, dx in { -0.9, 0.9 } do
+		for _, dz in { -0.9, 0.9 } do
+			bx(x + dx - 0.15, x + dx + 0.15, y, seat - 0.2, z + dz - 0.15, z + dz + 0.15)
+		end
+	end
 end
 
 return Props

@@ -157,9 +157,6 @@ function Layout.build(G, areas)
 		for _, z in { -212, -154 } do
 			add("PeDaMesa", "wood", x - 2, x + 2, GROUND, GROUND + 2.6, z - 0.5, z + 0.5)
 		end
-		for _, offset in { -5, 5 } do
-			add("Banco", "wood", x + offset - 1, x + offset + 1, GROUND, GROUND + 1.6, -216, -150)
-		end
 	end
 
 	-- Alas: três faixas de paredes com lajes entre elas ---------------------

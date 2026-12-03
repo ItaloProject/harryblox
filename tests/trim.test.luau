@@ -176,6 +176,19 @@ do
 		end
 	end
 	assert(#Trim.walls(wallPieces("planks", 0.5, 20), { 0.5 }) == 0, "só paredes ganham acabamento")
+
+	-- painéis em relevo nas paredes internas
+	local paneled = Trim.walls(wallPieces("innerWall", 0.5, 20), { 0.5 })
+	assert(count(paneled, "Painel") >= 4, "parede interna ganha painéis: " .. count(paneled, "Painel"))
+	for _, trim in paneled do
+		if trim.name == "Painel" then
+			local b = trim.box
+			assert(b.minY >= 1.4 and b.maxY <= 20, "painel fora da faixa da parede")
+			assert(b.minZ >= -2.2 and b.maxZ <= 2.2, "painel longe demais da parede")
+			assert(b.maxY - b.minY <= 3.2, "painel alto demais")
+		end
+	end
+	assert(count(Trim.walls(wallPieces("wall", 0.5, 20), { 0.5 }), "Painel") == 0, "parede externa não ganha painel")
 end
 
 local castle = Layout.build(Geometry, { Grounds, Upper, Towers, Cellar })

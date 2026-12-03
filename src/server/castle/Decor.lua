@@ -281,6 +281,14 @@ local function greatHall(parent, layout)
 		box(parent, "Encosto", x - 1.5, x + 1.5, floor + 4.2, floor + 9, -244, -243.5, DARK_WOOD, PLANKS)
 	end
 
+	-- Cadeiras dos alunos nas quatro mesas das Ordens, de frente para a mesa
+	for _, x in { -36, -16, 16, 36 } do
+		for z = -213, -153, 5 do
+			Props.chair(parent, x - 5, floor, z, "px")
+			Props.chair(parent, x + 5, floor, z, "nx")
+		end
+	end
+
 	-- Velas flutuantes
 	for _ = 1, 90 do
 		Props.candle(parent, Vector3.new(random:NextNumber(-44, 44), random:NextNumber(22, 34), random:NextNumber(-222, -144)))

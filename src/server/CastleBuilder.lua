@@ -51,6 +51,7 @@ local TRIMS = {
 	wall = style(198, 188, 172, Enum.Material.Limestone),
 	innerWall = style(206, 194, 174, Enum.Material.Limestone),
 	Rodape = style(78, 50, 34, Enum.Material.WoodPlanks),
+	Painel = style(214, 204, 186, Enum.Material.Limestone),
 }
 
 local function finish(parent, pieces)

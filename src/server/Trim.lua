@@ -56,6 +56,35 @@ local WALLS = {
 	innerWall = { base = "Rodape", height = 0.9, out = 0.15, cornice = 0.25 },
 }
 
+-- Painel em relevo nas paredes internas: laje fina e saliente, na faixa baixa
+-- (acima do rodapé), para não bater com quadros nem janelas. Uma nas duas faces.
+local function panels(piece)
+	local b = piece.box
+	local runX = (b.maxX - b.minX) > (b.maxZ - b.minZ)
+	local length = if runX then b.maxX - b.minX else b.maxZ - b.minZ
+	if length < 9 or (b.maxY - b.minY) < 5.5 then
+		return {}
+	end
+	local y0, y1 = b.minY + 1.4, math.min(b.minY + 4.4, b.maxY - 0.5)
+	local width, step, out = 6, 10, 0.16
+	local list = {}
+	local function slab(along)
+		if runX then
+			table.insert(list, box(along - width / 2, along + width / 2, y0, y1, b.minZ - out, b.minZ))
+			table.insert(list, box(along - width / 2, along + width / 2, y0, y1, b.maxZ, b.maxZ + out))
+		else
+			table.insert(list, box(b.minX - out, b.minX, y0, y1, along - width / 2, along + width / 2))
+			table.insert(list, box(b.maxX, b.maxX + out, y0, y1, along - width / 2, along + width / 2))
+		end
+	end
+	local start = if runX then b.minX else b.minZ
+	local finishAt = if runX then b.maxX else b.maxZ
+	for along = start + step * 0.6, finishAt - step * 0.4, step do
+		slab(along)
+	end
+	return list
+end
+
 local function stacked(below, above)
 	return math.abs(above.minY - below.maxY) < 0.1
 		and math.min(below.maxX, above.maxX) - math.max(below.minX, above.minX) > 0.1
@@ -94,6 +123,11 @@ function Trim.walls(pieces, floors)
 			if math.abs(b.minY - floor) < 0.1 and height >= 3 then
 				table.insert(trims, { name = look.base, style = piece.style, box = grow(b, look.out, b.minY, b.minY + look.height) })
 				break
+			end
+		end
+		if piece.style == "innerWall" then
+			for _, panel in panels(piece) do
+				table.insert(trims, { name = "Painel", style = piece.style, box = panel })
 			end
 		end
 	end

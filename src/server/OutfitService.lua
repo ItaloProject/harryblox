@@ -61,6 +61,10 @@ local function addRobe(character, torso, trim)
 	end
 	Costume.attach(torso, "Broche", Vector3.new(0.3, 0.3, 0.12), CFrame.new(0, size.Y * 0.28, front - 0.04), Color3.fromRGB(240, 200, 90), Enum.Material.Neon)
 
+	-- Brasão da Ordem no peito: losango virado na cor do acabamento
+	local crest = CFrame.new(0, size.Y * 0.08, front - 0.06) * CFrame.Angles(0, 0, math.rad(45))
+	Costume.attach(torso, "Brasao", Vector3.new(0.55, 0.55, 0.1), crest, trim)
+
 	local belt = character:FindFirstChild("LowerTorso")
 	if belt then
 		Costume.attach(belt, "Cinto", Vector3.new(belt.Size.X + 0.2, 0.2, belt.Size.Z + 0.2), CFrame.new(0, belt.Size.Y / 2, 0), trim)
