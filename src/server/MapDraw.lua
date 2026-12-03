@@ -64,17 +64,20 @@ return function(MapData)
 		end
 
 		-- cada célula livre recebe o número da sua região
-		local region, sizes, count = {}, {}, 0
+		local region, sizes, spans, count = {}, {}, {}, 0
 		for start = 0, cols * rows - 1 do
 			if not blocked[start] and not region[start] then
 				count += 1
 				local size, queue, head = 0, { start }, 1
+				local span = { i0 = cols, i1 = -1, j0 = rows, j1 = -1 }
 				region[start] = count
 				while head <= #queue do
 					local cell = queue[head]
 					head += 1
 					size += 1
 					local i, j = cell % cols, cell // cols
+					span.i0, span.i1 = math.min(span.i0, i), math.max(span.i1, i)
+					span.j0, span.j1 = math.min(span.j0, j), math.max(span.j1, j)
 					for _, n in { i > 0 and cell - 1 or -1, i < cols - 1 and cell + 1 or -1, j > 0 and cell - cols or -1, j < rows - 1 and cell + cols or -1 } do
 						if n >= 0 and not blocked[n] and not region[n] and zone[n] == zone[cell] then
 							region[n] = count
@@ -83,6 +86,7 @@ return function(MapData)
 					end
 				end
 				sizes[count] = size
+				spans[count] = span
 			end
 		end
 
@@ -128,7 +132,7 @@ return function(MapData)
 					table.insert(rooms, {
 						x0 = bounds.minX + run.i0 * CELL, x1 = bounds.minX + (run.i1 + 1) * CELL,
 						z0 = bounds.minZ + run.j0 * CELL, z1 = bounds.minZ + (run.j1 + 1) * CELL,
-						k = mine.kind, order = mine.order,
+						k = mine.kind, order = mine.order, n = number,
 					})
 				end
 				for j = 0, rows - 1 do
@@ -168,7 +172,30 @@ return function(MapData)
 			end
 			return a.x0 < b.x0
 		end)
-		return rooms
+
+		-- corredores sem destino ganham o nome genérico (só nos andares do castelo, onde
+		-- uma região fechada e estreita é de fato um corredor)
+		local labels = {}
+		if base >= 0 then
+			for number, span in spans do
+				local width, depth = (span.i1 - span.i0 + 1) * CELL, (span.j1 - span.j0 + 1) * CELL
+				local thin, long = math.min(width, depth), math.max(width, depth)
+				local edge = span.i0 == 0 or span.j0 == 0 or span.i1 == cols - 1 or span.j1 == rows - 1
+				if not owner[number] and not edge and thin >= 8 and thin <= 16 and long >= 40 and sizes[number] * CELL * CELL >= thin * long * 0.8 then
+					table.insert(labels, {
+						name = "Corredor", x = bounds.minX + (span.i0 + span.i1 + 1) / 2 * CELL, z = bounds.minZ + (span.j0 + span.j1 + 1) / 2 * CELL,
+						w = width, h = depth,
+					})
+				end
+			end
+			table.sort(labels, function(a, b)
+				if a.z ~= b.z then
+					return a.z < b.z
+				end
+				return a.x < b.x
+			end)
+		end
+		return rooms, labels
 	end
 
 	local function outdoors(world)
@@ -197,7 +224,7 @@ return function(MapData)
 		for _, path in world.paths do
 			table.insert(lines, { x0 = path[1][1], z0 = path[1][2], x1 = path[2][1], z1 = path[2][2] })
 		end
-		return { bounds = table.clone(WORLD), rects = rects, circles = circles, lines = lines, rooms = {} }
+		return { bounds = table.clone(WORLD), rects = rects, circles = circles, lines = lines, rooms = {}, labels = {} }
 	end
 
 	local function build(id, world, found)
@@ -270,7 +297,8 @@ return function(MapData)
 			end
 			rects = kept
 		end
-		return { bounds = bounds, rects = rects, circles = {}, lines = {}, rooms = roomsOf(id, bounds, rects, found) }
+		local rooms, labels = roomsOf(id, bounds, rects, found)
+		return { bounds = bounds, rects = rects, circles = {}, lines = {}, rooms = rooms, labels = labels }
 	end
 
 	-- O mundo não muda durante a partida: cada andar só é calculado de novo quando

@@ -193,6 +193,27 @@ assert(roomAt(shownRooms, 0, 60) and roomAt(shownRooms, 0, 60).k == "secreto", "
 assert(roomAt(shownRooms, 48, -95).k == "circulacao", "o vestíbulo não deve virar parte do túnel")
 assert(#MapDraw.build("mundo", world, everything).rooms == 0, "o mundo não tem salas nesta etapa")
 
+-- Salas numeradas e corredores nomeados
+for _, id in { "terreo", "primeiro", "segundo", "subsolo" } do
+	local drawing = MapDraw.build(id, world, everything)
+	for _, r in drawing.rooms do
+		assert(type(r.n) == "number", id .. ": sala sem número")
+	end
+	for _, l in drawing.labels do
+		assert(id ~= "subsolo", "o subsolo não tem corredor genérico (a rocha não é corredor)")
+		assert(l.name == "Corredor" and l.w > 0 and l.h > 0, id .. ": nome de corredor inválido")
+	end
+end
+assert(#MapDraw.build("terreo", world, {}).labels == 2, "o térreo tem dois corredores sem destino")
+assert(#MapDraw.build("mundo", world, everything).labels == 0, "o mundo não tem corredores")
+local mapDest = {}
+for _, p in MapData.Places do
+	mapDest[p.id] = p
+end
+assert(mapDest.celestes and mapDest.criaturas and mapDest.mezanino, "faltam destinos de salas conhecidas")
+assert(roomAt(MapDraw.build("terreo", world, {}), 30, -260).k == "aula", "Mapas Celestes sem sala")
+assert(roomAt(MapDraw.build("primeiro", world, {}), 126, -63).k == "aula", "Criaturas sem sala")
+
 -- Cache: mesma planta para o mesmo conjunto de segredos, outra quando ele muda
 local first = MapDraw.cached("subsolo", world, {})
 assert(MapDraw.cached("subsolo", world, {}) == first, "a planta deveria vir do cache")

@@ -118,6 +118,17 @@ assert(many.a and many.b, "com zoom os dois nomes deveriam caber")
 local far = MapView.pickLabels({ item("a", 0, 0, 1), item("b", 10, 1, 2) }, { scale = 4, cx = 0, cz = 0 }, VW, VH)
 assert(far.a and not far.b, "afastado, só um nome cabe")
 
+-- Nome embaixo do marcador: centrado nele
+local function below(id, x, z, priority)
+	return { id = id, x = x, z = z, w = 120, h = 20, priority = priority, below = true }
+end
+local centred = MapView.pickLabels({ below("a", 0, 0, 1), below("b", 20, 0, 2), below("c", 40, 0, 2) }, labelView, VW, VH)
+assert(centred.a and not centred.b and centred.c, "nomes embaixo: 'b' está a 80 px de 'a' e 120 de largura, só 'a' e 'c' cabem")
+local stacked = MapView.pickLabels({ below("a", 0, 0, 1), below("b", 0, 3, 2) }, labelView, VW, VH)
+assert(stacked.a and stacked.b == nil, "nomes embaixo, um sobre o outro, não se repetem")
+local apart = MapView.pickLabels({ below("a", 0, 0, 1), below("b", 0, 12, 2) }, labelView, VW, VH)
+assert(apart.a and apart.b, "nomes embaixo com 48 px de distância cabem")
+
 -- Largura de texto com acentos conta letras, não bytes
 assert(MapView.textWidth("Sala de Poções", 14) == 14 * 14 * 0.58, "largura do texto")
 

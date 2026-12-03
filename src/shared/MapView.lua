@@ -70,6 +70,9 @@ end
 -- O nome fica à direita do marcador. Devolve { [id] = true } dos nomes que aparecem:
 -- os forçados primeiro, depois por prioridade (menor número primeiro), sem sobrepor
 -- nenhum já aceito e sem sair da tela
+MapView.BelowGap = 12 -- px entre o centro do marcador e o topo do nome, quando o nome fica embaixo
+local BELOW_GAP = MapView.BelowGap
+
 function MapView.pickLabels(items, view, vw, vh)
 	local sorted = table.clone(items)
 	table.sort(sorted, function(a, b)
@@ -84,7 +87,12 @@ function MapView.pickLabels(items, view, vw, vh)
 	local taken, shown = {}, {}
 	for _, item in sorted do
 		local sx, sy = MapView.toScreen(view, vw, vh, item.x, item.z)
-		local box = { x0 = sx + 8, x1 = sx + 8 + item.w, y0 = sy - item.h / 2, y1 = sy + item.h / 2 }
+		local box
+		if item.below then
+			box = { x0 = sx - item.w / 2, x1 = sx + item.w / 2, y0 = sy + BELOW_GAP, y1 = sy + BELOW_GAP + item.h }
+		else
+			box = { x0 = sx + 8, x1 = sx + 8 + item.w, y0 = sy - item.h / 2, y1 = sy + item.h / 2 }
+		end
 		local onScreen = box.x1 > 0 and box.x0 < vw and box.y1 > 0 and box.y0 < vh
 		local free = true
 		if onScreen and not item.forced then
