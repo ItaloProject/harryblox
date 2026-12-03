@@ -127,7 +127,8 @@ local function terrain(plan, clearing)
 			-- Alinhado à grade de 4 studs do terreno; fora dela a grama não é trocada
 			local x = math.round(point.X / 4) * 4
 			local z = math.round(point.Z / 4) * 4
-			ground:FillBlock(CFrame.new(x, GROUND_TOP - 4, z), Vector3.new(8, 8, 8), Enum.Material.Cobblestone)
+			-- raso: o túnel secreto corre por baixo das estradas
+			ground:FillBlock(CFrame.new(x, GROUND_TOP - plan.pathDepth / 2, z), Vector3.new(8, plan.pathDepth, 8), Enum.Material.Cobblestone)
 		end
 	end
 

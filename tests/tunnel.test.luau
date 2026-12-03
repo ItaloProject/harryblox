@@ -94,6 +94,10 @@ for _, z in { 498, 502 } do
 	end
 end
 
+-- O caminho pintado transborda um bloco de terreno (4) para baixo: mesmo assim
+-- não pode passar do teto do túnel, que corre por baixo da estrada
+assert(plan.pathDepth and -plan.pathDepth - 4 >= Tunnel.Top + 1.6, "o caminho pintado invade o teto do túnel")
+
 local added = 0
 for _, piece in plan.pieces do
 	if piece.box.minX >= -32 and piece.box.maxX <= 70 and piece.box.minZ >= 150 and piece.box.maxY <= 20 then

@@ -2,12 +2,16 @@
 --// no terreno e os caminhos. Luau puro, para ser testado fora do Studio.
 local Map = {}
 
+-- Espessura, para baixo, da pintura dos caminhos no terreno
+Map.PathDepth = 4
+
 -- areas: módulos de cada região, cada um com build(ctx)
 function Map.build(G, areas)
 	local plan = {
 		pieces = {},
 		terrain = {}, -- operações aplicadas na ordem
 		paths = {}, -- trechos { { x, z }, { x, z } } pavimentados
+		pathDepth = Map.PathDepth,
 		holes = {}, -- retângulos sem chão ao nível do mapa
 		safeZones = {}, -- onde os Espreitadores não perseguem
 		noTrees = {}, -- onde não nascem árvores nem inimigos
